@@ -10,7 +10,6 @@ import { ArtworkCard } from "@/components/contest/ArtworkCard";
 import { JsonLd } from "@/components/layout/JsonLd";
 import { SITE_URL } from "@/lib/site";
 import Link from "next/link";
-import { CommentSection } from "@/components/comments/CommentSection";
 import { SignInNudge } from "@/components/contest/SignInNudge";
 import { ContestNotifyBanner } from "@/components/contest/ContestNotifyBanner";
 import { ContestLiveSidebar } from "@/components/contest/ContestLiveSidebar";
@@ -212,18 +211,6 @@ export default async function AiArtContestPage({ params }: Props) {
               />
             )}
 
-            {artworks && artworks.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "48px" }}>
-                {artworks.map((artwork) => (
-                  <div key={artwork.id}>
-                    <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "11px", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-text-muted)", marginBottom: "16px" }}>
-                      Comments on &ldquo;{artwork.title}&rdquo;
-                    </p>
-                    <CommentSection artworkId={artwork.id} />
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Live sidebar — only when active with artworks */}
