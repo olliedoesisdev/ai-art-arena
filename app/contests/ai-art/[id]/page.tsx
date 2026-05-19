@@ -163,6 +163,7 @@ export default async function AiArtContestPage({ params }: Props) {
           </div>
         )}
 
+        <style>{`@media (max-width: 768px) { .contest-sidebar { display: none !important; } }`}</style>
         <div style={{ display: "flex", gap: "32px", alignItems: "flex-start" }}>
           {/* Main content */}
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -227,7 +228,7 @@ export default async function AiArtContestPage({ params }: Props) {
 
           {/* Live sidebar — only when active with artworks */}
           {contest.status === "active" && artworks && artworks.length > 0 && (
-            <div style={{ width: "280px", flexShrink: 0 }}>
+            <div className="contest-sidebar" style={{ width: "280px", flexShrink: 0 }}>
               <ContestLiveSidebar
                 contestId={contest.id}
                 initialArtworks={artworks.map((a) => ({
