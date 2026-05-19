@@ -148,6 +148,7 @@ export function ArtworkCard({
         setLocalContestVotes(newContestVotes);
         setLocalArtworkVotes(newArtworkVotes);
         trackEvent('vote_submitted', { contest_id: contestId, artwork_id: artwork.id, artwork_title: artwork.title });
+        window.dispatchEvent(new CustomEvent("vote:cast", { detail: { artworkId: artwork.id, artworkTitle: artwork.title, contestId } }));
         const remaining = MAX_VOTES_PER_CONTEST - newContestVotes;
         if (remaining > 0) {
           toast.success(`Voted for "${artwork.title}" — ${remaining} vote${remaining !== 1 ? "s" : ""} left`);
