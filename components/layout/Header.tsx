@@ -33,7 +33,6 @@ export async function Header() {
     { href: "/archive", label: "Archive" },
     { href: "/leaderboard", label: "Leaderboard" },
     { href: "/blog", label: "Blog" },
-    { href: "/about", label: "About" },
   ];
 
   return (
