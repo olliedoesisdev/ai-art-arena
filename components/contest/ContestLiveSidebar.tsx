@@ -84,8 +84,8 @@ export function ContestLiveSidebar({ contestId, initialArtworks }: Props) {
 
   const rankColor = (i: number) => {
     if (i === 0) return "var(--color-status-warning)";
-    if (i === 1) return "#b0b0c8";
-    if (i === 2) return "#c07840";
+    if (i === 1) return "var(--color-rank-silver)";
+    if (i === 2) return "var(--color-rank-bronze)";
     return "var(--color-text-dim)";
   };
 
@@ -201,9 +201,9 @@ export function ContestLiveSidebar({ contestId, initialArtworks }: Props) {
                       i === 0
                         ? "var(--color-status-warning)"
                         : i === 1
-                        ? "#b0b0c8"
+                        ? "var(--color-rank-silver)"
                         : i === 2
-                        ? "#c07840"
+                        ? "var(--color-rank-bronze)"
                         : "var(--color-border-mid)",
                     borderRadius: "2px",
                     transition: "width 0.6s ease",

@@ -94,7 +94,7 @@ export function CreateContestForm({ suggestedContestNumber }: CreateContestFormP
         if (!isNaN(cap) && cap > 0) body.max_submissions = cap;
       }
 
-      const res = await fetch("/api/admin/contests", {
+      const res = await fetch("/api/v1/admin/contests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),

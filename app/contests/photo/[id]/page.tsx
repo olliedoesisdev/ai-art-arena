@@ -61,9 +61,16 @@ export default async function PhotoContestPage({ params }: Props) {
   const supabase = await createClient();
   const session = await auth();
 
-  const [{ data: contest, error: contestError }, { data: artworks }] = await Promise.all([
+  const [
+    { data: contest, error: contestError },
+    { data: artworks },
+    { data: votesData },
+  ] = await Promise.all([
     supabase.from("contests").select("*").eq("id", id).single(),
     supabase.from("artworks").select("*, submitter:submitted_by(id, display_name, avatar_url)").eq("contest_id", id).order("display_order"),
+    session?.user?.id
+      ? supabase.from("votes").select("artwork_id").eq("contest_id", id).eq("user_id", session.user.id)
+      : Promise.resolve({ data: [] as { artwork_id: string }[] }),
   ]);
 
   if (contestError || !contest) notFound();
@@ -84,17 +91,10 @@ export default async function PhotoContestPage({ params }: Props) {
   let userVotesOnContest = 0;
   let userVotesPerArtwork: Record<string, number> = {};
 
-  if (session?.user) {
-    const { data: votes } = await supabase
-      .from("votes")
-      .select("artwork_id")
-      .eq("contest_id", id)
-      .eq("user_id", session.user.id);
-    if (votes) {
-      userVotesOnContest = votes.length;
-      for (const v of votes) {
-        userVotesPerArtwork[v.artwork_id] = (userVotesPerArtwork[v.artwork_id] ?? 0) + 1;
-      }
+  if (votesData) {
+    userVotesOnContest = votesData.length;
+    for (const v of votesData) {
+      userVotesPerArtwork[v.artwork_id] = (userVotesPerArtwork[v.artwork_id] ?? 0) + 1;
     }
   }
 

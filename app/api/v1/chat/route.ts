@@ -40,7 +40,7 @@ async function getActiveContestContext(): Promise<string> {
 
     return `ACTIVE CONTEST: Contest #${contest.contest_number}
 Voting closes in: ${timeLeft}
-Contest page: /contest/${contest.id}
+Contest page: /contests/ai-art/${contest.id}
 Artworks in this contest (ranked by votes):
 ${artworkList || "  No artworks yet"}`;
   } catch {
@@ -65,7 +65,7 @@ AI Art Arena is a portfolio project by Oliver White demonstrating what AI-assist
 
 ## Navigation
 - **Home** — [olliedoesis.dev](/) — hero, stats, how it works, last winner
-- **Contest** — [/contest](/contest) — the live voting page for today
+- **Contest** — [/archive](/archive) — the live voting page (find the active contest in Archive)
 - **Archive** — [/archive](/archive) — all past contests and their results
 - **Leaderboard** — [/leaderboard](/leaderboard) — all-time top-voted artworks across every contest
 - **About** — [/about](/about) — about the project and Oliver White
@@ -76,9 +76,9 @@ AI Art Arena is a portfolio project by Oliver White demonstrating what AI-assist
 ${contestContext}
 
 ## Common questions
-- "How do I vote?" — Go to the [Contest page](/contest), pick your favourite artwork, and click the vote button. No account needed.
+- "How do I vote?" — Go to the [Contest page](/archive), pick your favourite artwork, and click the vote button. No account needed.
 - "Can I vote more than once?" — One vote per contest per person. Signing in gives you a personal vote tied to your account rather than your device.
-- "When does voting end?" — See the countdown timer on the [Contest page](/contest).
+- "When does voting end?" — See the countdown timer on the [Contest page](/archive).
 - "Where can I see past results?" — The [Archive](/archive) has every previous contest and its winner.
 - "Who made this?" — Oliver White built AI Art Arena as a portfolio project. Read more on the [About page](/about).
 - "Can I submit my art?" — Yes! Apply via the [Join as Artist](/join?track=artist) page.

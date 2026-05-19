@@ -46,7 +46,7 @@ export function EditProfileModal({ profile, onClose, onSaved }: Props) {
 
     setIsSaving(true);
     try {
-      const res = await fetch("/api/profile", {
+      const res = await fetch("/api/v1/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

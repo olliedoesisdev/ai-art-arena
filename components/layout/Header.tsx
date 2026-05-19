@@ -23,12 +23,17 @@ export async function Header() {
     auth(),
   ]);
 
-  const contestHref = "/contests";
+  const contestHref = activeContestId
+    ? `/contests/ai-art/${activeContestId}`
+    : "/archive";
   const isAdmin = session?.user?.role === "admin";
 
   const NAV_LINKS = [
     { href: "/contests", label: "Contests" },
+    { href: "/archive", label: "Archive" },
     { href: "/leaderboard", label: "Leaderboard" },
+    { href: "/blog", label: "Blog" },
+    { href: "/about", label: "About" },
   ];
 
   return (
@@ -55,7 +60,7 @@ export async function Header() {
       >
         {/* Wordmark */}
         <Link
-          href="/contests"
+          href="/"
           style={{
             fontFamily: "var(--font-syne)",
             fontWeight: 800,
@@ -66,7 +71,7 @@ export async function Header() {
             flexShrink: 0,
           }}
         >
-          AI Art Arena
+          Directed Output
         </Link>
 
         {/* Desktop nav — hidden below md via .nav-links in globals.css */}

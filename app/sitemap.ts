@@ -1,7 +1,7 @@
 import { MetadataRoute } from "next";
 import { createPublicClient } from "@/lib/supabase/server";
 import { SITE_URL } from "@/lib/site";
-import { BLOG_POSTS } from "@/lib/blog";
+import { ALL_POSTS } from "@/lib/blog";
 
 const BASE = SITE_URL;
 
@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .order("contest_number", { ascending: false }),
     supabase
       .from("contests")
-      .select("id")
+      .select("id, contest_type")
       .eq("status", "active")
       .limit(1)
       .maybeSingle(),
@@ -30,10 +30,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const contestUrls: MetadataRoute.Sitemap = active?.id
-    ? [{ url: `${BASE}/contest/${active.id}`, lastModified: new Date(), changeFrequency: "hourly", priority: 0.9 }]
+    ? [{
+        url: `${BASE}/contests/${active.contest_type === "photo" ? "photo" : "ai-art"}/${active.id}`,
+        lastModified: new Date(),
+        changeFrequency: "hourly",
+        priority: 0.9,
+      }]
     : [];
 
-  const blogUrls: MetadataRoute.Sitemap = BLOG_POSTS.map((post) => ({
+  const blogUrls: MetadataRoute.Sitemap = ALL_POSTS.map((post) => ({
     url: `${BASE}/blog/${post.slug}`,
     lastModified: new Date(post.publishedAt),
     changeFrequency: "monthly" as const,
@@ -42,6 +47,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: BASE, lastModified: new Date(), changeFrequency: "daily", priority: 1 },
+    { url: `${BASE}/process`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.9 },
+    { url: `${BASE}/vs-vibe-coding`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
     ...contestUrls,
     { url: `${BASE}/archive`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/leaderboard`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.7 },

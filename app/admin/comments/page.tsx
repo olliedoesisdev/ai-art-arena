@@ -234,7 +234,7 @@ export default function AdminCommentsPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(`/api/admin/comments?page=${targetPage}`);
+      const res = await fetch(`/api/v1/admin/comments?page=${targetPage}`);
       if (!res.ok) throw new Error("Failed to load comments");
       const data = (await res.json()) as CommentsResponse;
       setGroups(data.groups);
@@ -251,7 +251,7 @@ export default function AdminCommentsPage() {
   useEffect(() => { void fetchComments(1); }, [fetchComments]);
 
   const handleApprove = useCallback(async (id: string, approved: boolean) => {
-    await fetch(`/api/admin/comments/${id}`, {
+    await fetch(`/api/v1/admin/comments/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ is_approved: approved }),
@@ -260,7 +260,7 @@ export default function AdminCommentsPage() {
   }, [fetchComments, page]);
 
   const handleDelete = useCallback(async (id: string) => {
-    await fetch(`/api/admin/comments/${id}`, { method: "DELETE" });
+    await fetch(`/api/v1/admin/comments/${id}`, { method: "DELETE" });
     await fetchComments(page);
   }, [fetchComments, page]);
 
@@ -270,7 +270,7 @@ export default function AdminCommentsPage() {
       const parent = group.comments.find((c) => c.id === parentId);
       if (parent) { artworkId = parent.artwork_id; break; }
     }
-    await fetch("/api/admin/comments", {
+    await fetch("/api/v1/admin/comments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ parent_id: parentId, artwork_id: artworkId, body }),

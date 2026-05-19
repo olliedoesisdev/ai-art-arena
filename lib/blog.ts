@@ -1388,10 +1388,671 @@ const nextConfig: NextConfig = {
   },
 ];
 
+// ─── Directed Output build log posts ─────────────────────────────────────────
+
+export const BUILD_LOG_POSTS: BlogPost[] = [
+  {
+    slug: "supabase-rpc-replace-multiple-queries",
+    title: "Why I replaced 5 database queries with one atomic Supabase function",
+    excerpt: "Five sequential database queries in a vote handler create race conditions and ~200ms latency. One atomic PostgreSQL function eliminates both. Here is the exact problem, the fix, and what the refinement loop looked like getting there.",
+    publishedAt: "2026-05-19",
+    readingTime: 8,
+    tags: ["Supabase", "PostgreSQL", "Performance"],
+    sections: [
+      {
+        type: "paragraph",
+        content: "The vote endpoint started as five sequential database calls: check the contest is active, verify the artwork exists, check for a duplicate vote, insert the vote row, increment the artwork count. It worked in testing. It was also fragile, slow, and had a race condition hiding in plain sight — the kind that only fires when two users click at the same millisecond.",
+      },
+      {
+        type: "callout",
+        variant: "info",
+        content: "This is part of the Directed Output build log — every architectural decision behind AI Art Arena documented as it happened. The methodology that drives these decisions lives at /process.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "What five sequential queries actually cost",
+      },
+      {
+        type: "paragraph",
+        content: "Each database query from a Vercel serverless function to Supabase involves a network round trip. On a good day that is 30-50ms per hop. Five hops means 150-250ms minimum before a response leaves the server — before rate limiting, before the response is serialised, before the client receives anything. For a vote button that should feel instant, that is a long time to wait.",
+      },
+      {
+        type: "paragraph",
+        content: "But the latency was not the real problem. The real problem was the gap between the duplicate-vote check and the vote insert. Two requests arriving within the same millisecond both pass the check — neither sees the other's vote yet, because neither has been written. Both insert. One user gets counted twice. The vote count is wrong, permanently, and there is no clean way to fix it without auditing every vote.",
+      },
+      {
+        type: "comparison",
+        left: {
+          label: "5 sequential queries",
+          items: [
+            "~200ms minimum latency",
+            "Race condition between check and insert",
+            "Any query can fail independently",
+            "No atomicity — partial writes possible",
+            "Vote count can be wrong under concurrency",
+          ],
+        },
+        right: {
+          label: "1 atomic RPC function",
+          items: [
+            "~40ms — single round trip",
+            "No race condition — atomicity guaranteed",
+            "All-or-nothing transaction",
+            "PostgreSQL enforces the invariants",
+            "Vote count always correct",
+          ],
+        },
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The SECURITY DEFINER function",
+      },
+      {
+        type: "paragraph",
+        content: "PostgreSQL SECURITY DEFINER functions run as the function owner, not the calling user. More importantly for this use case: they execute as a single atomic transaction. No other query can interleave with them. The check-then-write pattern that creates a race condition in application code is immune to races inside a single transaction.",
+      },
+      {
+        type: "code",
+        language: "sql",
+        content: `CREATE OR REPLACE FUNCTION public.submit_vote(
+  p_artwork_id  UUID,
+  p_user_id     UUID DEFAULT NULL,
+  p_ip_hash     TEXT,
+  p_email_hash  TEXT DEFAULT NULL
+) RETURNS TABLE (success BOOLEAN, error_code TEXT, vote_count INTEGER)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_contest_id     UUID;
+  v_contest_status TEXT;
+  v_already_voted  BOOLEAN;
+  v_new_count      INTEGER;
+BEGIN
+  -- Derive contest_id from artwork — prevents client from lying about which contest
+  SELECT a.contest_id, c.status
+  INTO v_contest_id, v_contest_status
+  FROM artworks a JOIN contests c ON c.id = a.contest_id
+  WHERE a.id = p_artwork_id;
+
+  IF v_contest_id IS NULL  THEN RETURN QUERY SELECT FALSE, 'ARTWORK_NOT_FOUND'::TEXT,  0; RETURN; END IF;
+  IF v_contest_status != 'active' THEN RETURN QUERY SELECT FALSE, 'CONTEST_NOT_ACTIVE'::TEXT, 0; RETURN; END IF;
+
+  -- Check all three duplicate-vote vectors atomically
+  SELECT EXISTS(
+    SELECT 1 FROM votes v WHERE v.contest_id = v_contest_id
+    AND (
+      v.ip_hash    = p_ip_hash
+      OR (p_user_id    IS NOT NULL AND v.user_id    = p_user_id)
+      OR (p_email_hash IS NOT NULL AND v.email_hash = p_email_hash)
+    )
+  ) INTO v_already_voted;
+
+  IF v_already_voted THEN RETURN QUERY SELECT FALSE, 'ALREADY_VOTED'::TEXT, 0; RETURN; END IF;
+
+  INSERT INTO votes (artwork_id, contest_id, user_id, ip_hash, email_hash)
+  VALUES (p_artwork_id, v_contest_id, p_user_id, p_ip_hash, p_email_hash);
+
+  -- Alias table to avoid ambiguity with RETURNS TABLE column 'vote_count'
+  UPDATE artworks AS aw SET vote_count = aw.vote_count + 1
+  WHERE aw.id = p_artwork_id
+  RETURNING aw.vote_count INTO v_new_count;
+
+  RETURN QUERY SELECT TRUE, NULL::TEXT, v_new_count;
+END;
+$$;`,
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The ambiguous column bug that cost an hour",
+      },
+      {
+        type: "paragraph",
+        content: "The first working version of this function shipped a bug that only surfaced after the first real votes were cast. When the RETURNS TABLE declaration includes a column named vote_count, and the UPDATE clause does RETURNING vote_count, PostgreSQL cannot resolve which one you mean. It throws ERROR 42702: column reference is ambiguous — and every single vote submission returned a 500.",
+      },
+      {
+        type: "callout",
+        variant: "warning",
+        content: "Fix: alias the table in the UPDATE clause. UPDATE artworks AS aw SET vote_count = aw.vote_count + 1 RETURNING aw.vote_count. The table alias gives PostgreSQL an unambiguous reference. Without the alias, it sees two columns named vote_count and refuses to proceed.",
+      },
+      {
+        type: "paragraph",
+        content: "This is the kind of bug the refinement loop catches — not by anticipating every edge case upfront, but by refusing to stop at 'it compiles and passes tests.' You push until you understand every line, then you push a bit further. The ambiguous column reference was not in the first version. It appeared in migration 17, after an iteration that changed the function signature. Catching it required reading the error, understanding what PostgreSQL was complaining about, and writing a migration that fixed it cleanly.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "What the refinement loop looked like",
+      },
+      {
+        type: "paragraph",
+        content: "The function went through five migrations before it reached its current form. Each migration fixed something the previous version got wrong: the first added the function, the second fixed a double-increment trigger that was running alongside it, the third resolved the ambiguous column reference, the fourth removed a parameter that the client should never have been providing (contest_id — the function now derives it from artwork_id to prevent a client from lying about which contest it is voting on), and the fifth fixed a search_path security regression introduced by the fourth.",
+      },
+      {
+        type: "callout",
+        variant: "tip",
+        content: "The full Directed Output methodology — how the refinement loop works and why the first response is never the answer — is at /process.",
+      },
+      {
+        type: "metric-grid",
+        items: [
+          { label: "Before (5 queries)", value: "~200ms", sub: "sequential round trips" },
+          { label: "After (1 RPC)", value: "~40ms", sub: "single atomic transaction" },
+          { label: "Latency reduction", value: "80%", sub: "p50 vote endpoint" },
+          { label: "Migrations to get it right", value: "5", sub: "each one caught something real" },
+        ],
+      },
+    ],
+  },
+
+  {
+    slug: "privacy-safe-rate-limiting-nextjs",
+    title: "How I enforced rate limits in Next.js without ever storing an IP address",
+    excerpt: "Storing raw IP addresses is a GDPR liability. Hashing them one-way with a secret salt gives you everything you need for rate limiting with none of the exposure. Here is the exact implementation — and why the salt can never change after launch.",
+    publishedAt: "2026-05-18",
+    readingTime: 7,
+    tags: ["Security", "Rate Limiting", "Upstash", "Next.js"],
+    sections: [
+      {
+        type: "paragraph",
+        content: "Rate limiting a voting system requires a stable identifier for each visitor. The obvious choice is the IP address. The problem: storing IP addresses is a GDPR liability. They are personal data in most EU interpretations. You need them for rate limiting but you should not keep them in plaintext — not in Redis, not in the database, not in logs.",
+      },
+      {
+        type: "callout",
+        variant: "info",
+        content: "This is part of the Directed Output build log — every architectural decision behind AI Art Arena documented as it happened. The methodology lives at /process.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "One-way hashing with a secret salt",
+      },
+      {
+        type: "paragraph",
+        content: "The solution is SHA-256 with a secret salt, truncated to 32 hex characters. The hash is deterministic — the same IP always produces the same hash — so you can use it as a stable rate-limit key. But it is not reversible. Given the hash, you cannot recover the original IP. The salt makes it resistant to rainbow table attacks.",
+      },
+      {
+        type: "code",
+        language: "typescript",
+        content: `// lib/utils.ts
+import crypto from 'crypto';
+
+export function hashIP(ip: string): string {
+  return crypto
+    .createHash('sha256')
+    .update(ip + process.env.IP_HASH_SALT)
+    .digest('hex')
+    .slice(0, 32);
+}
+
+// lib/utils.ts — reading the real client IP from Next.js headers
+export function getClientIP(request: Request): string {
+  const headers = new Headers(request.headers);
+  return (
+    headers.get('x-real-ip') ??
+    headers.get('x-forwarded-for')?.split(',')[0].trim() ??
+    '127.0.0.1'
+  );
+}`,
+      },
+      {
+        type: "table",
+        headers: ["Approach", "Reversible?", "GDPR risk", "Rate limiting works?"],
+        rows: [
+          ["Store raw IP", "Yes — plaintext", "High — PII in database and Redis", "Yes"],
+          ["Hash without salt", "Partially — rainbow tables exist", "Medium", "Yes"],
+          ["Hash with secret salt", "No — computationally infeasible", "Minimal", "Yes"],
+        ],
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "Two separate salts for two separate purposes",
+      },
+      {
+        type: "paragraph",
+        content: "AI Art Arena uses two hash salts. IP_HASH_SALT is used for IP addresses throughout the application. VOTE_HASH_SALT is used exclusively for hashing email addresses into the votes table as a third duplicate-vote detection layer. They are separate environment variables deliberately: if one is compromised, the other is not affected. Using a single shared salt would mean a single leaked secret breaks both protections simultaneously.",
+      },
+      {
+        type: "callout",
+        variant: "warning",
+        content: "Never use the same salt for IP hashes and email hashes. A compromised salt allows constructing a lookup table for that salt's hash space. Separate salts mean a single breach is contained.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "Why the salt can never change after launch",
+      },
+      {
+        type: "paragraph",
+        content: "This is the constraint that is easy to miss until it is too late. The salt is a secret input to a one-way hash. Every existing hash in the system was produced using the current salt. If you change the salt, all existing hashes become orphaned — the new salt produces different hashes for the same inputs, so the system cannot match a new vote attempt against existing vote records.",
+      },
+      {
+        type: "table",
+        headers: ["If you change IP_HASH_SALT after launch...", "Effect"],
+        rows: [
+          ["Redis rate limit keys", "All orphaned — every visitor can vote again immediately"],
+          ["votes.ip_hash column", "Existing hashes unmatchable — IP duplicate detection broken"],
+          ["Recovery path", "Must wipe all votes and Redis keys — full integrity reset"],
+        ],
+      },
+      {
+        type: "paragraph",
+        content: "The env var file has a comment that reads: 'Generate once with openssl rand -base64 32. Never change after the first vote is cast.' That comment is not convention — it is a hard constraint. Rotating the salt is equivalent to deleting your vote history.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The sliding window vs fixed window decision",
+      },
+      {
+        type: "paragraph",
+        content: "Upstash Ratelimit offers both fixed window and sliding window algorithms. Fixed window has an exploitable boundary: vote at 11:59pm, vote again at 12:00am — two votes in two minutes, both within their respective windows. Sliding window tracks the rolling 24 hours and has no such boundary. For a system where one vote per contest is the core integrity guarantee, fixed window is not acceptable. All five rate limiters in this project use sliding window.",
+      },
+      {
+        type: "callout",
+        variant: "tip",
+        content: "Rate limit keys are scoped per-contest, not per-day. The key format is ipHash:contestId — so the window resets per contest, not at midnight. An anonymous voter gets exactly one vote per contest regardless of when the contest runs.",
+      },
+    ],
+  },
+
+  {
+    slug: "nextauth-v5-oauth-credentials-magic-link",
+    title: "NextAuth v5: running GitHub OAuth, credentials, and magic links in the same app",
+    excerpt: "Most NextAuth v5 tutorials cover one provider in isolation. Running all three in the same app — shared session types, a users table that handles all three, middleware that covers every case — is a different problem. Here is what the integration actually looks like.",
+    publishedAt: "2026-05-17",
+    readingTime: 9,
+    tags: ["NextAuth", "Authentication", "Next.js", "App Router"],
+    sections: [
+      {
+        type: "paragraph",
+        content: "The auth requirements for AI Art Arena were straightforward on paper: GitHub OAuth for developers who want to sign in quickly, email/password for users who prefer not to use OAuth, and magic links for users who want passwordless but do not have a GitHub account. In practice, combining all three in a single NextAuth v5 setup with a shared users table and consistent session shape took considerably more refinement than any single tutorial covers.",
+      },
+      {
+        type: "callout",
+        variant: "info",
+        content: "This is part of the Directed Output build log. The methodology — how the refinement loop turns undocumented problems into solutions you actually own — is at /process.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The three-provider problem",
+      },
+      {
+        type: "paragraph",
+        content: "Each provider has a different relationship with user creation. GitHub OAuth creates a user row on first sign-in if one does not exist. Credentials authentication requires the user to already exist — it is verifying an existing identity, not creating a new one. Magic links need to create the user if they do not exist, then send a tokenised email link. All three flows need to land in the same users table, produce the same session shape, and be treated identically downstream.",
+      },
+      {
+        type: "table",
+        headers: ["Provider", "Creates user?", "Requires existing user?", "Gotcha"],
+        rows: [
+          ["GitHub OAuth", "Yes — first sign-in", "No", "GitHub email can be null if set to private — must handle the null case"],
+          ["Credentials", "No", "Yes", "Password must be hashed with bcrypt — never store plaintext, never compare plaintext"],
+          ["Magic link", "Yes — if not exists", "No", "Resend client must be instantiated inside the handler, never at module level"],
+        ],
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The auth.ts configuration",
+      },
+      {
+        type: "paragraph",
+        content: "In NextAuth v5, the entire configuration moves from app/api/auth/[...nextauth]/route.ts to a top-level auth.ts file. The route file becomes a one-liner that re-exports the handlers. This separation matters because auth.ts can be imported directly by Server Components, middleware, and API routes — no more passing authOptions around.",
+      },
+      {
+        type: "code",
+        language: "typescript",
+        content: `// auth.ts
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  providers: [
+    GitHub({ clientId: process.env.GITHUB_CLIENT_ID!, clientSecret: process.env.GITHUB_CLIENT_SECRET! }),
+    Credentials({
+      credentials: { email: {}, password: {} },
+      authorize: async ({ email, password }) => {
+        const { data: user } = await supabase
+          .from('users').select('id, email, password_hash, role').eq('email', email).single();
+        if (!user || !user.password_hash) return null;
+        const valid = await bcrypt.compare(password as string, user.password_hash);
+        return valid ? { id: user.id, email: user.email, role: user.role } : null;
+      },
+    }),
+    // Magic link — uses Resend. Client instantiated inside sendVerificationRequest, not here.
+    Resend({ apiKey: process.env.RESEND_API_KEY, from: 'noreply@olliedoesis.dev' }),
+  ],
+  callbacks: {
+    async session({ session, token }) {
+      if (token.sub) {
+        const { data: user } = await supabase
+          .from('users').select('id, role').eq('id', token.sub).single();
+        session.user.id   = user?.id   ?? token.sub;
+        session.user.role = user?.role ?? 'user';
+      }
+      return session;
+    },
+  },
+});`,
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "Middleware: wrapping auth() instead of withAuth()",
+      },
+      {
+        type: "paragraph",
+        content: "The v4 middleware used withAuth() from next-auth/middleware. In v5 that export is gone. The new pattern exports a default function that wraps auth() — your middleware logic runs as a callback inside the NextAuth auth handler. This means security headers, redirects, and auth checks all live in one file and share the same request context.",
+      },
+      {
+        type: "code",
+        language: "typescript",
+        content: `// middleware.ts
+import { auth } from '@/auth';
+
+export default auth((req) => {
+  const { nextUrl } = req;
+  const session = req.auth;
+
+  // Admin route protection — redirect to sign-in if not admin
+  if (nextUrl.pathname.startsWith('/admin')) {
+    if (!session?.user || session.user.role !== 'admin') {
+      return NextResponse.redirect(new URL('/signin', nextUrl));
+    }
+  }
+
+  // Apply security headers to every response
+  return applySecurityHeaders(NextResponse.next());
+});
+
+export const config = {
+  // Exclude static assets from auth processing — saves ~40ms per static request
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|ico)$).*)'],
+};`,
+      },
+      {
+        type: "callout",
+        variant: "warning",
+        content: "The session callback fires on every request when using the JWT strategy. Keep it fast — a slow session callback adds latency to every authenticated page load. The Supabase query inside it should hit a cached row in practice, but watch this with profiling if latency becomes a problem.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "Session type augmentation",
+      },
+      {
+        type: "paragraph",
+        content: "By default NextAuth's Session type only includes name, email, and image. Adding id and role requires TypeScript module augmentation. Without it, every access to session.user.role will produce a type error — and you will be tempted to add 'as any' casts, which defeats the purpose of having types at all.",
+      },
+      {
+        type: "code",
+        language: "typescript",
+        content: `// types/next-auth.d.ts
+import 'next-auth';
+
+declare module 'next-auth' {
+  interface Session {
+    user: {
+      id:    string;
+      email: string;
+      name:  string | null;
+      image: string | null;
+      role:  'user' | 'admin';
+    };
+  }
+}`,
+      },
+    ],
+  },
+
+  {
+    slug: "supabase-realtime-vote-counter-ssr-hydration",
+    title: "Building a live vote counter that hydrates from SSR without a flash",
+    excerpt: "A Supabase Realtime subscription updates vote counts live. The initial count comes from SSR. Get the handoff wrong and users see a flash of zero. Get it right and there is no visible transition at all — the count is correct from the first render.",
+    publishedAt: "2026-05-16",
+    readingTime: 7,
+    tags: ["Supabase", "Next.js", "App Router", "Performance"],
+    sections: [
+      {
+        type: "paragraph",
+        content: "The contest page renders vote counts on the server — a Server Component fetches artworks and their current vote totals at request time. Then a Client Component takes over and subscribes to Supabase Realtime so the counts update live as other users vote. The problem is the gap between those two moments: if the Client Component fetches its own initial data, there is a window where it shows zero before the real count arrives.",
+      },
+      {
+        type: "callout",
+        variant: "info",
+        content: "This is part of the Directed Output build log. The full methodology lives at /process.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The wrong approach: fetch in useEffect",
+      },
+      {
+        type: "paragraph",
+        content: "The intuitive approach when building a real-time counter is to fetch the initial count in a useEffect and then subscribe to updates. This is the pattern most Supabase Realtime examples show. It has a visible flaw: the component renders with whatever initial state you provide (usually 0 or undefined), then the useEffect fires after hydration, the fetch resolves, and the count updates. On a slow connection this flash is obvious. Even on a fast connection it introduces an unnecessary network request.",
+      },
+      {
+        type: "comparison",
+        left: {
+          label: "Fetch in useEffect",
+          items: [
+            "Count is 0 on first render",
+            "Visible jump when fetch resolves",
+            "Extra network round trip per component",
+            "Duplicates work the Server Component already did",
+            "Cannot benefit from SSR caching",
+          ],
+        },
+        right: {
+          label: "initialCount prop from SSR",
+          items: [
+            "Count is correct on first render",
+            "No visible transition",
+            "No additional network request",
+            "Server Component's fetch is the source of truth",
+            "ISR cache (revalidate=60) applies to the initial fetch",
+          ],
+        },
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The correct pattern",
+      },
+      {
+        type: "paragraph",
+        content: "The Server Component fetches artworks and passes vote_count as a prop to the Client Component. The Client Component uses that value as the useState initial value. The Realtime subscription only updates the state when a new vote arrives — it never needs to fetch the current count because it already has it.",
+      },
+      {
+        type: "code",
+        language: "typescript",
+        content: `// ✅ LiveVoteCount.tsx — Client Component
+'use client'
+import { useEffect, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+
+export function LiveVoteCount({ artworkId, initialCount }: {
+  artworkId: string;
+  initialCount: number; // comes from SSR — never 0
+}) {
+  const [count, setCount] = useState(initialCount); // correct from first render
+
+  useEffect(() => {
+    const supabase = createClient(); // browser client — inside useEffect only
+    const channel = supabase
+      .channel(\`artwork-votes-\${artworkId}\`)
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'artworks',
+        filter: \`id=eq.\${artworkId}\`,
+      }, (payload) => {
+        setCount((payload.new as { vote_count: number }).vote_count);
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); }; // cleanup on unmount
+  }, [artworkId]);
+
+  return <span>{count.toLocaleString()}</span>;
+}`,
+      },
+      {
+        type: "callout",
+        variant: "warning",
+        content: "Create the Supabase browser client inside useEffect, never at module level. The browser client calls createBrowserClient which accesses environment variables that only exist in the browser context. Creating it at module level causes SSR errors during build.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "Why the channel filter matters for performance",
+      },
+      {
+        type: "paragraph",
+        content: "Without the filter clause, a Supabase Realtime subscription on the artworks table receives every UPDATE to every artwork row in the database. With filter: id=eq.artworkId, the subscription only fires when the specific artwork this component is displaying gets updated. On a contest page with 6 artworks, that is 6 filtered subscriptions rather than 6 unfiltered subscriptions each receiving all 6 updates on every vote.",
+      },
+      {
+        type: "metric-grid",
+        items: [
+          { label: "Realtime events per vote", value: "1 per component", sub: "with filter — targeted" },
+          { label: "Without filter", value: "6x per vote", sub: "every component gets every update" },
+          { label: "Network messages saved", value: "83%", sub: "on a 6-artwork contest" },
+          { label: "Initial render flash", value: "0", sub: "count correct from first paint" },
+        ],
+      },
+    ],
+  },
+
+  {
+    slug: "nextjs-og-image-edge-runtime-gotchas",
+    title: "Dynamic OG images in Next.js: every edge runtime constraint in one place",
+    excerpt: "The next/og ImageResponse API looks simple until you hit the edge runtime. No fs module. No Node.js crypto. CSS limited to flexbox. Font loading via fetch only. Remote images need base64 encoding. Here is every gotcha encountered building contest preview images for AI Art Arena.",
+    publishedAt: "2026-05-15",
+    readingTime: 6,
+    tags: ["Next.js", "Performance", "App Router"],
+    sections: [
+      {
+        type: "paragraph",
+        content: "Every archived contest on AI Art Arena has a unique social preview — the winning artwork, the vote count, the contest number. When the page is shared on Twitter or pasted in Slack, the preview shows the actual winner rather than a generic site thumbnail. Building this with next/og is the right tool, but the edge runtime has constraints that the official documentation glosses over. Here is every one of them.",
+      },
+      {
+        type: "callout",
+        variant: "info",
+        content: "This is part of the Directed Output build log. The methodology — how the refinement loop turns undocumented constraints into working solutions — is at /process.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "Why this route lives outside /api/v1/",
+      },
+      {
+        type: "paragraph",
+        content: "Every API route in this project uses the /api/v1/ prefix — it is the versioning convention and it signals that the endpoint is a typed, structured API that accepts and returns JSON. The OG image route returns a PNG, not JSON. It is a public media endpoint, not an API. Putting it at /api/v1/og would be misleading. It lives at /api/og/ — same /api/ prefix, different intent.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The constraints, one by one",
+      },
+      {
+        type: "table",
+        headers: ["Constraint", "What breaks", "Fix"],
+        rows: [
+          ["No fs module", "Cannot read font files from disk", "Fetch the font from a public URL or from /public/ via fetch()"],
+          ["CSS: flexbox only", "Grid, position:absolute, many properties unsupported", "Satori (the underlying renderer) only supports a subset of CSS — plan layouts in flexbox"],
+          ["No Node.js crypto", "crypto.createHash() does not exist", "Use Web Crypto API: await crypto.subtle.digest('SHA-256', buffer)"],
+          ["Remote images", "Cannot use an <img> src directly from Supabase Storage", "Fetch the image, convert to base64 data URL, use that as src"],
+          ["Font loading", "Fonts must be ArrayBuffer, not file paths", "fetch('/fonts/Syne-Bold.ttf').then(r => r.arrayBuffer())"],
+        ],
+      },
+      {
+        type: "code",
+        language: "typescript",
+        content: `// app/api/og/archive/[contestNumber]/route.tsx
+import { ImageResponse } from 'next/og';
+
+export const runtime = 'edge';
+
+export async function GET(
+  _req: Request,
+  { params }: { params: Promise<{ contestNumber: string }> }
+) {
+  const { contestNumber } = await params;
+
+  // Fetch contest data — supabase public client works in edge runtime
+  const supabase = createPublicClient();
+  const { data: contest } = await supabase
+    .from('contests')
+    .select('title, artworks(title, image_url, vote_count)')
+    .eq('contest_number', parseInt(contestNumber))
+    .eq('status', 'archived')
+    .maybeSingle();
+
+  // Load font as ArrayBuffer — no fs module in edge runtime
+  const fontData = await fetch(new URL('/fonts/Syne-Bold.ttf', process.env.NEXT_PUBLIC_SITE_URL!))
+    .then(r => r.arrayBuffer());
+
+  // Load winner image as base64 — remote images need this
+  const winner = contest?.artworks?.[0];
+  let imageData = '';
+  if (winner?.image_url) {
+    const imgResponse = await fetch(winner.image_url);
+    const buffer = await imgResponse.arrayBuffer();
+    const base64 = Buffer.from(buffer).toString('base64');
+    imageData = \`data:image/jpeg;base64,\${base64}\`;
+  }
+
+  return new ImageResponse(
+    (
+      <div style={{ display: 'flex', width: '100%', height: '100%', background: '#08080e' }}>
+        {imageData && <img src={imageData} style={{ width: '50%', height: '100%', objectFit: 'cover' }} />}
+        <div style={{ display: 'flex', flexDirection: 'column', padding: '48px', flex: 1 }}>
+          <span style={{ color: '#a78bfa', fontSize: 14, fontWeight: 700, letterSpacing: '0.15em' }}>
+            CONTEST #{contestNumber} WINNER
+          </span>
+          <span style={{ color: '#eeeeff', fontSize: 32, fontWeight: 800, marginTop: 16 }}>
+            {winner?.title ?? 'AI Art Arena'}
+          </span>
+          <span style={{ color: '#7878a0', fontSize: 18, marginTop: 12 }}>
+            {winner?.vote_count?.toLocaleString()} votes
+          </span>
+        </div>
+      </div>
+    ),
+    { width: 1200, height: 630, fonts: [{ name: 'Syne', data: fontData, weight: 800 }] }
+  );
+}`,
+      },
+      {
+        type: "callout",
+        variant: "success",
+        content: "Edge OG image routes are cached aggressively by Vercel. The first request for a given contest number generates the image and pays the fetch cost. Every subsequent share serves the cached version from the edge. For archived contests that never change, this generation cost is paid exactly once per contest.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "What the refinement looked like",
+      },
+      {
+        type: "paragraph",
+        content: "The first version used a local font file via fs.readFileSync. It compiled. It threw a runtime error on the first request because fs does not exist in the edge runtime. The second version fetched the font from a URL. It worked locally but timed out in production because the fetch was hitting the production URL during a cold start — a circular dependency. The third version fetched the font from a relative path using the NEXT_PUBLIC_SITE_URL environment variable, which resolved correctly in both environments. That is three iterations to get font loading right — none of which were caught by TypeScript or the test suite.",
+      },
+      {
+        type: "paragraph",
+        content: "This is the pattern that Directed Output is built around. The first response gets you to a version that compiles. The second gets you to a version that works in development. The third gets you to a version you actually understand and can maintain. Stopping at the first working version means you are one cold start away from a production failure.",
+      },
+    ],
+  },
+];
+
+export const ALL_POSTS: BlogPost[] = [...BUILD_LOG_POSTS, ...BLOG_POSTS];
+
 export function getPostBySlug(slug: string): BlogPost | undefined {
-  return BLOG_POSTS.find((p) => p.slug === slug);
+  return ALL_POSTS.find((p) => p.slug === slug);
 }
 
 export function getAllSlugs(): string[] {
-  return BLOG_POSTS.map((p) => p.slug);
+  return ALL_POSTS.map((p) => p.slug);
 }

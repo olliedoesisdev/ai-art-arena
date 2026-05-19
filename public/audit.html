@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Art Arena — Codebase Audit Report</title>
+  <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:            #08080e;
+      --surface:       #111119;
+      --surface2:      #181820;
+      --surface3:      #1f1f2a;
+      --border:        rgba(139,92,246,0.12);
+      --border-mid:    rgba(139,92,246,0.28);
+      --border-strong: rgba(139,92,246,0.55);
+      --purple:        #8b5cf6;
+      --purple-light:  #a78bfa;
+      --purple-pale:   #c4b5fd;
+      --purple-dim:    rgba(139,92,246,0.10);
+      --purple-dim2:   rgba(139,92,246,0.05);
+      --text:          #eeeeff;
+      --muted:         #7878a0;
+      --dim:           #3a3a58;
+      --gold:          #fbbf24;
+      --gold-dim:      rgba(251,191,36,0.08);
+      --green:         #34d399;
+      --green-dim:     rgba(52,211,153,0.08);
+      --red:           #f87171;
+      --red-dim:       rgba(248,113,113,0.08);
+      --sans:          'Syne', system-ui, sans-serif;
+      --mono:          'DM Mono', monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Decorative */
+    .noise {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.02;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 300px 300px;
+    }
+    .orb {
+      position: fixed; border-radius: 50%; z-index: 0; pointer-events: none;
+    }
+    .orb1 {
+      top: -150px; left: 50%; transform: translateX(-50%);
+      width: 800px; height: 800px;
+      background: radial-gradient(circle, rgba(139,92,246,0.08) 0%, transparent 65%);
+    }
+    .orb2 {
+      bottom: -100px; right: -100px;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(139,92,246,0.06) 0%, transparent 65%);
+    }
+
+    /* Layout */
+    .wrap { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 0 28px; }
+
+    /* Nav */
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      height: 58px;
+      background: rgba(8,8,14,0.9);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 920px; margin: 0 auto; padding: 0 28px;
+      height: 100%; display: flex; align-items: center; justify-content: space-between;
+    }
+    .wordmark { font-weight: 800; font-size: 1.0625rem; letter-spacing: -0.03em; color: var(--text); text-decoration: none; }
+    .topbar-right { display: flex; align-items: center; gap: 16px; }
+    .tag-pill {
+      font-family: var(--mono); font-size: 10px; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 5px 14px; border-radius: 100px;
+      background: var(--purple-dim); border: 1px solid var(--border-mid);
+      color: var(--purple-light);
+    }
+    .site-link {
+      font-family: var(--mono); font-size: 11px; color: var(--muted);
+      text-decoration: none; letter-spacing: 0.03em;
+    }
+    .site-link:hover { color: var(--purple-light); }
+
+    /* Hero */
+    .hero { padding: 96px 0 80px; }
+    .hero-eyebrow {
+      font-family: var(--mono); font-size: 11px; font-weight: 600;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--purple-light); margin-bottom: 24px;
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem, 5.5vw, 3.8rem);
+      font-weight: 800; letter-spacing: -0.04em;
+      line-height: 1.02; margin-bottom: 28px; max-width: 780px;
+    }
+    .hero h1 em { font-style: normal; color: var(--muted); }
+    .hero-sub {
+      font-size: 1.0625rem; color: var(--muted); max-width: 600px;
+      line-height: 1.72; margin-bottom: 40px;
+    }
+    .hero-sub strong { color: var(--text); }
+    .hero-meta {
+      display: flex; gap: 0; flex-wrap: wrap;
+      font-family: var(--mono); font-size: 11px; color: var(--dim);
+    }
+    .hero-meta span { margin-right: 20px; }
+    .hero-meta b { color: var(--muted); font-weight: 400; }
+
+    /* Score hero */
+    .score-block {
+      display: flex; gap: 0; flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border-mid);
+      border-radius: 20px;
+      overflow: hidden;
+      margin-bottom: 80px;
+    }
+    .score-left {
+      padding: 56px 52px;
+      display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+      background: linear-gradient(135deg, rgba(139,92,246,0.07) 0%, transparent 60%);
+      border-right: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .big-number {
+      font-family: var(--mono); font-size: clamp(5rem, 10vw, 7.5rem);
+      font-weight: 500; letter-spacing: -0.05em; color: var(--purple-light);
+      line-height: 1;
+    }
+    .big-denom {
+      font-family: var(--mono); font-size: 1.75rem; font-weight: 300;
+      color: var(--dim); letter-spacing: -0.02em; margin-left: 4px;
+    }
+    .score-label {
+      font-family: var(--mono); font-size: 10px; font-weight: 600;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--muted); margin-top: 12px;
+    }
+    .score-right {
+      padding: 48px 48px 48px 52px; flex: 1;
+      display: flex; flex-direction: column; justify-content: center; gap: 20px;
+    }
+    .score-right h2 {
+      font-size: 1.375rem; font-weight: 800; letter-spacing: -0.025em;
+      color: var(--text); line-height: 1.3; max-width: 440px;
+    }
+    .score-right p {
+      font-size: 0.9375rem; color: var(--muted); line-height: 1.7; max-width: 480px;
+    }
+    .score-right p strong { color: var(--text); }
+    .verdict-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      font-family: var(--mono); font-size: 9px; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 100px;
+    }
+    .chip-green { background: var(--green-dim); border: 1px solid rgba(52,211,153,0.2); color: var(--green); }
+    .chip-purple { background: var(--purple-dim); border: 1px solid var(--border-mid); color: var(--purple-light); }
+    .chip-amber { background: var(--gold-dim); border: 1px solid rgba(251,191,36,0.2); color: var(--gold); }
+
+    /* Section heading */
+    .section-eyebrow {
+      font-family: var(--mono); font-size: 10px; font-weight: 600;
+      letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--purple-light); margin-bottom: 20px;
+    }
+
+    /* Dimension grid */
+    .dim-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+      margin-bottom: 96px;
+    }
+    .dim-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px 24px;
+      transition: border-color 0.18s, transform 0.18s;
+      text-decoration: none; display: block;
+    }
+    .dim-card:hover { border-color: var(--border-mid); transform: translateY(-2px); }
+    .dim-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+    .dim-name { font-size: 0.875rem; font-weight: 700; color: var(--text); }
+    .dim-num { font-family: var(--mono); font-size: 1.375rem; font-weight: 500; color: var(--purple-light); letter-spacing: -0.03em; }
+    .bar-track { height: 2px; background: var(--surface3); border-radius: 2px; overflow: hidden; margin-bottom: 12px; }
+    .bar-fill {
+      height: 100%; border-radius: 2px; width: 0%;
+      background: linear-gradient(90deg, var(--purple) 0%, var(--purple-light) 100%);
+      transition: width 1.4s cubic-bezier(0.16,1,0.3,1);
+    }
+    .dim-blurb { font-size: 0.75rem; color: var(--muted); line-height: 1.55; }
+
+    /* Divider */
+    hr { border: none; border-top: 1px solid var(--border); margin: 80px 0; }
+
+    /* Context: what was given */
+    .context-block { margin-bottom: 80px; }
+    .context-header { margin-bottom: 24px; }
+    .context-header p { font-size: 1rem; color: var(--muted); line-height: 1.65; max-width: 620px; }
+    .stack-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 8px; margin-bottom: 32px;
+    }
+    .stack-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted);
+    }
+    .stack-item b { display: block; color: var(--text); font-weight: 600; font-family: var(--sans); font-size: 0.8125rem; margin-bottom: 3px; }
+
+    /* The prompt verbatim */
+    .prompt-reveal { margin-bottom: 80px; }
+    .reveal-toggle {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 20px;
+      cursor: pointer; width: 100%;
+      font-family: var(--mono); font-size: 12px; color: var(--muted);
+      letter-spacing: 0.04em; text-align: left;
+      transition: border-color 0.18s;
+    }
+    .reveal-toggle:hover { border-color: var(--border-mid); color: var(--text); }
+    .reveal-toggle .arrow { font-size: 10px; color: var(--purple-light); transition: transform 0.2s; }
+    .reveal-toggle.open .arrow { transform: rotate(90deg); }
+    .prompt-text {
+      display: none; margin-top: 2px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 0 0 10px 10px;
+      padding: 28px 32px;
+      font-family: var(--mono); font-size: 0.8rem;
+      color: var(--muted); line-height: 1.75;
+      white-space: pre-wrap; word-break: break-word;
+      max-height: 480px; overflow-y: auto;
+    }
+    .prompt-text::-webkit-scrollbar { width: 4px; }
+    .prompt-text::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 2px; }
+
+    /* Detail sections */
+    .detail { margin-bottom: 72px; scroll-margin-top: 78px; }
+    .detail-head {
+      display: flex; align-items: center; gap: 16px;
+      margin-bottom: 16px;
+    }
+    .detail-score {
+      font-family: var(--mono); font-size: 1.75rem; font-weight: 500;
+      color: var(--purple-light); letter-spacing: -0.03em; flex-shrink: 0;
+    }
+    .detail h2 {
+      font-size: 1.1875rem; font-weight: 800;
+      letter-spacing: -0.02em; color: var(--text);
+    }
+    .detail-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 32px 36px;
+    }
+    .detail-card p {
+      font-size: 0.9375rem; color: var(--muted); line-height: 1.74;
+      margin-bottom: 16px;
+    }
+    .detail-card p:last-of-type { margin-bottom: 0; }
+    .detail-card strong { color: var(--text); font-weight: 600; }
+    .detail-card code {
+      font-family: var(--mono); font-size: 0.8125rem;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--purple-pale); padding: 1px 6px; border-radius: 4px;
+      white-space: nowrap;
+    }
+    .best-bit {
+      margin-top: 0; padding: 14px 18px;
+      background: var(--green-dim); border: 1px solid rgba(52,211,153,0.15);
+      border-radius: 8px; margin-bottom: 16px;
+      font-size: 0.875rem; color: var(--muted); line-height: 1.6;
+    }
+    .best-bit::before {
+      content: "WHAT EARNS IT  ";
+      font-family: var(--mono); font-size: 9px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--green); display: block; margin-bottom: 6px;
+    }
+    .weak-bit {
+      padding: 14px 18px;
+      background: rgba(248,113,113,0.05); border: 1px solid rgba(248,113,113,0.12);
+      border-radius: 8px; margin-bottom: 16px;
+      font-size: 0.875rem; color: var(--muted); line-height: 1.6;
+    }
+    .weak-bit::before {
+      content: "WHAT HURTS IT  ";
+      font-family: var(--mono); font-size: 9px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--red); display: block; margin-bottom: 6px;
+    }
+    .fix-box {
+      padding: 14px 18px;
+      background: var(--purple-dim2); border: 1px solid var(--border-mid);
+      border-radius: 8px;
+      font-size: 0.875rem; color: var(--muted); line-height: 1.6;
+    }
+    .fix-box::before {
+      content: "MOST IMPACTFUL FIX  ";
+      font-family: var(--mono); font-size: 9px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--purple-light); display: block; margin-bottom: 6px;
+    }
+
+    /* What's next */
+    .whats-next { margin-bottom: 80px; }
+    .whats-next h2 {
+      font-size: 1.25rem; font-weight: 800; letter-spacing: -0.025em;
+      color: var(--text); margin-bottom: 8px;
+    }
+    .whats-next > p {
+      font-size: 0.9375rem; color: var(--muted); line-height: 1.65;
+      max-width: 600px; margin-bottom: 32px;
+    }
+    .next-list { display: flex; flex-direction: column; gap: 2px; }
+    .next-item {
+      display: flex; gap: 16px; align-items: flex-start;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 20px 24px;
+      transition: border-color 0.18s;
+    }
+    .next-item:first-child { border-radius: 14px 14px 4px 4px; }
+    .next-item:last-child  { border-radius: 4px 4px 14px 14px; }
+    .next-item:only-child  { border-radius: 14px; }
+    .next-item:not(:first-child):not(:last-child) { border-radius: 4px; }
+    .next-item:hover { border-color: var(--border-mid); }
+    .next-n {
+      font-family: var(--mono); font-size: 11px; font-weight: 700;
+      color: var(--purple-light); background: var(--purple-dim);
+      border: 1px solid var(--border);
+      border-radius: 100px; padding: 3px 10px;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .next-body { flex: 1; }
+    .next-body strong { display: block; font-size: 0.9375rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .next-body p { font-size: 0.875rem; color: var(--muted); line-height: 1.6; }
+    .next-body code {
+      font-family: var(--mono); font-size: 0.8125rem;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--purple-pale); padding: 1px 6px; border-radius: 4px;
+    }
+    .next-effort {
+      font-family: var(--mono); font-size: 10px; color: var(--dim);
+      flex-shrink: 0; padding-top: 3px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border); padding: 48px 0;
+      text-align: center;
+    }
+    .footer-score {
+      font-family: var(--mono); font-size: 3rem; font-weight: 500;
+      color: var(--purple-light); letter-spacing: -0.04em; margin-bottom: 8px;
+    }
+    .footer-score span { font-size: 1.25rem; color: var(--dim); }
+    .footer-line {
+      font-family: var(--mono); font-size: 11px; color: var(--dim);
+      letter-spacing: 0.04em; line-height: 2;
+    }
+    .footer-line a { color: var(--muted); text-decoration: none; }
+    .footer-line a:hover { color: var(--purple-light); }
+
+    /* Animations */
+    @keyframes up { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+    .fade { opacity:0; animation: up 0.4s ease both; }
+
+    /* Responsive */
+    @media (max-width:640px) {
+      .score-left { padding: 40px 32px; border-right: none; border-bottom: 1px solid var(--border); }
+      .score-right { padding: 32px; }
+      .detail-card { padding: 24px 20px; }
+      .hero { padding: 64px 0 56px; }
+      .site-link { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="noise" aria-hidden="true"></div>
+<div class="orb orb1" aria-hidden="true"></div>
+<div class="orb orb2" aria-hidden="true"></div>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <span class="wordmark">Directed Output</span>
+    <div class="topbar-right">
+      <span class="tag-pill">Codebase Audit</span>
+      <a href="https://olliedoesis.dev" class="site-link">olliedoesis.dev ↗</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- ─── Hero ─────────────────────────────────────────── -->
+  <div class="hero fade" style="animation-delay:0.05s">
+    <p class="hero-eyebrow">AI Art Arena — Independent Evaluation</p>
+    <h1>An AI that built nothing<br><em>reviewed an AI that built everything.</em></h1>
+    <p class="hero-sub">
+      I asked Claude to evaluate the AI Art Arena codebase with no coaching, no steering, and an explicit
+      instruction to be <strong>brutally honest</strong>. It read the actual source files — not summaries —
+      before scoring each dimension. What follows is the unedited result.
+    </p>
+    <div class="hero-meta">
+      <span>Built by <b>Oliver White</b></span>
+      <span>Evaluated by <b>Claude Sonnet 4.6</b></span>
+      <span>Stack: <b>28 technologies</b></span>
+      <span>Migrations: <b>28</b></span>
+      <span>May 2026</span>
+    </div>
+  </div>
+
+  <!-- ─── Overall score ──────────────────────────────── -->
+  <div class="score-block fade" style="animation-delay:0.12s">
+    <div class="score-left">
+      <div>
+        <span class="big-number">83</span><span class="big-denom">/100</span>
+      </div>
+      <p class="score-label">Overall grade</p>
+    </div>
+    <div class="score-right">
+      <h2>Production-grade bones. Surface roughness that is fixable in an afternoon.</h2>
+      <p>
+        The <strong>atomic RPC design</strong>, three-client Supabase pattern, two-lane rate limiting,
+        28-migration history with documented production bugs fixed, and Realtime deduplication are
+        <strong>not beginner decisions</strong>. The score sits at 83 because the surface has
+        roughness — none of it hard to fix. It just needs one deliberate pass.
+      </p>
+      <div class="verdict-chips">
+        <span class="chip chip-green">Atomic voting</span>
+        <span class="chip chip-green">Race-condition safe</span>
+        <span class="chip chip-green">Nonce CSP</span>
+        <span class="chip chip-green">Realtime deduped</span>
+        <span class="chip chip-purple">ISR everywhere</span>
+        <span class="chip chip-purple">JSON-LD full coverage</span>
+        <span class="chip chip-amber">Surface fixes remain</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── What was graded ───────────────────────────── -->
+  <div class="context-block fade" style="animation-delay:0.18s">
+    <p class="section-eyebrow">What was evaluated</p>
+    <div class="context-header">
+      <p>
+        A live production voting platform — two contest types, three-phase lifecycle,
+        admin dashboard, artist applications, user profiles, comments, real-time leaderboard,
+        and a public build log. Every decision documented. Every line understood.
+      </p>
+    </div>
+    <div class="stack-grid">
+      <div class="stack-item"><b>Next.js 14</b>App Router, strict TypeScript</div>
+      <div class="stack-item"><b>Supabase</b>PostgreSQL + RLS + Realtime</div>
+      <div class="stack-item"><b>NextAuth v5</b>GitHub OAuth + Magic Links</div>
+      <div class="stack-item"><b>Upstash Redis</b>Two-lane rate limiting</div>
+      <div class="stack-item"><b>Inngest</b>Contest lifecycle automation</div>
+      <div class="stack-item"><b>Vercel</b>Custom domain, CI/CD pipeline</div>
+      <div class="stack-item"><b>Sentry + pino</b>Error tracking + structured logs</div>
+      <div class="stack-item"><b>Resend</b>Transactional email</div>
+      <div class="stack-item"><b>Zod + Playwright</b>Validation + E2E tests</div>
+    </div>
+  </div>
+
+  <!-- ─── The prompt, collapsed ─────────────────────── -->
+  <div class="prompt-reveal fade" style="animation-delay:0.22s">
+    <p class="section-eyebrow">The exact brief given to the evaluator</p>
+    <button class="reveal-toggle" id="toggle-btn" onclick="togglePrompt()">
+      <span class="arrow">▶</span>
+      <span>Show the full evaluation prompt — word for word, nothing added</span>
+    </button>
+    <div class="prompt-text" id="prompt-text">I need you to evaluate a Next.js 14 codebase I've built — AI Art Arena, a live voting contest platform for AI-generated artwork and photography, live at olliedoesis.dev. Grade it from 0–100 across every dimension listed below. Be brutally honest. No padding. No encouragement unless it's earned. If something is genuinely good, say so and why. If it's weak, say exactly what's wrong and what it would take to fix it.
+
+The project:
+Next.js 14 App Router, TypeScript strict mode, Supabase (PostgreSQL + RLS + Realtime + Storage), NextAuth v5, Upstash Redis rate limiting, Tailwind CSS, Vercel deployment, Inngest background jobs, pino structured logging, Sentry error tracking, Resend email, sonner toasts, Zod validation, Playwright E2E + Vitest unit tests
+
+What's been built:
+- Two contest types (AI art + photo), three-phase lifecycle (upcoming → active → archived)
+- Atomic voting via a single submit_vote PostgreSQL RPC (replaces 5 sequential queries, prevents race conditions) — 28 migrations total
+- Two-lane rate limiting: authenticated users 10 votes/24h (email hash keyed), anonymous users 50 votes/contest (IP hash keyed), both scoped per-contest
+- Supabase Realtime live leaderboard sidebar + horizontal marquee vote ticker on contest pages — optimistic updates fire via vote:cast CustomEvent, Realtime confirms for other users
+- Dedicated /artwork/[id] detail page with full image, submitter card, ArtworkVotePanel (Realtime + optimistic), comment section
+- 5 real blog posts with typed BlogSection[] structure (no raw markdown), static generation, JSON-LD Article schema
+- "Directed Output" brand pages: /process, /vs-vibe-coding
+- Security headers: CSP with nonce, HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy
+- Admin dashboard, artist application system, user profiles with activity feeds, comments + reactions, password reset flow
+
+Known issues (be harsher than I am about these):
+- Hardcoded hex values in ArtworkCard.tsx, ContestLiveSidebar.tsx, leaderboard rank colors
+- MAX_VOTES = 50 hardcoded in ArtworkCard.tsx — should read from system_config
+- Rate limit error message inconsistency (says "10 votes" in one path but anonymous users get 50)
+- Duplicate migration filename: 20240025 appears twice with different names
+- Inline &lt;style&gt; tags with media queries in JSX
+- TAG_COLORS/TAG_TEXT duplicated in app/blog/page.tsx instead of exported from lib/blog.ts
+- ChatWidget import commented out in app/layout.tsx
+- requestId not forwarded as X-Request-Id response header
+- Admin middleware protection is per-route rather than globally in middleware.ts
+- Non-thrown RPC error paths (success: false rows) not consistently captured by Sentry
+
+Grade these dimensions (0–100 each, plus an overall):
+Architecture, Database design, Security, Real-time features, API design, Frontend quality, SEO/AEO, Performance, Code quality, Production readiness.
+
+For each: give the grade, 2–3 sentences on what earns it, and the single most impactful fix.
+Then give an overall grade and a "what would push this to 90+" paragraph. Be specific — name files, line numbers, patterns.</div>
+  </div>
+
+  <hr />
+
+  <!-- ─── Dimension grid ────────────────────────────── -->
+  <p class="section-eyebrow">Scores by dimension</p>
+  <div class="dim-grid" style="margin-bottom:64px">
+
+    <a href="#arch" class="dim-card fade" style="animation-delay:0.06s">
+      <div class="dim-top"><span class="dim-name">Architecture</span><span class="dim-num">82</span></div>
+      <div class="bar-track"><div class="bar-fill" data-w="82%"></div></div>
+      <p class="dim-blurb">Server/Client split disciplined. Two parallel API surfaces is the main drag.</p>
+    </a>
+
+    <a href="#db" class="dim-card fade" style="animation-delay:0.1s">
+      <div class="dim-top"><span class="dim-name">Database Design</span><span class="dim-num">88</span></div>
+      <div class="bar-track"><div class="bar-fill" data-w="88%"></div></div>
+      <p class="dim-blurb">Atomic RPC, 28 documented migrations, correct indexes. Duplicate filename is the issue.</p>
+    </a>
+
+    <a href="#security" class="dim-card fade" style="animation-delay:0.14s">
+      <div class="dim-top"><span class="dim-name">Security</span><span class="dim-num">84</span></div>
+      <div class="bar-track"><div class="bar-fill" data-w="84%"></div></div>
+      <p class="dim-blurb">Nonce CSP, HSTS preload, two-lane rate limiting, correct op order.</p>
+    </a>
+
+    <a href="#realtime" class="dim-card fade" style="animation-delay:0.18s">
+      <div class="dim-top"><span class="dim-name">Real-time</span><span class="dim-num">86</span></div>
+      <div class="bar-track"><div class="bar-fill" data-w="86%"></div></div>
+      <p class="dim-blurb">Optimistic + Realtime dual-path. No double-counting. Clean event bus.</p>
+    </a>
+
+    <a href="#api" class="dim-card fade" style="animation-delay:0.22s">
+      <div class="dim-top"><span class="dim-name">API Design</span><span class="dim-num">80</span></div>
+      <div class="bar-track"><div class="bar-fill" data-w="80%"></div></div>
+      <p class="dim-blurb">Vote route is textbook. requestId not forwarded as response header.</p>
+    </a>
+
+    <a href="#frontend" class="dim-card fade" style="animation-delay:0.26s">
+      <div class="dim-top"><span class="dim-name">Frontend Quality</span><span class="dim-num">79</span></div>
+      <div class="bar-track"><div class="bar-fill" data-w="79%"></div></div>
+      <p class="dim-blurb">ArtworkCard is genuinely good. 750-line page.tsx with inline components hurts.</p>
+    </a>
+
+    <a href="#seo" class="dim-card fade" style="animation-delay:0.30s">
+      <div class="dim-top"><span class="dim-name">SEO / AEO</span><span class="dim-num">85</span></div>
+      <div class="bar-track"><div class="bar-fill" data-w="85%"></div></div>
+      <p class="dim-blurb">Full metadata + JSON-LD on every page. Dynamic OG not wired.</p>
+    </a>
+
+    <a href="#perf" class="dim-card fade" style="animation-delay:0.34s">
+      <div class="dim-top"><span class="dim-name">Performance</span><span class="dim-num">83</span></div>
+      <div class="bar-track"><div class="bar-fill" data-w="83%"></div></div>
+      <p class="dim-blurb">ISR correct everywhere. One sequential DB round-trip on authed contest loads.</p>
+    </a>
+
+    <a href="#quality" class="dim-card fade" style="animation-delay:0.38s">
+      <div class="dim-top"><span class="dim-name">Code Quality</span><span class="dim-num">76</span></div>
+      <div class="bar-track"><div class="bar-fill" data-w="76%"></div></div>
+      <p class="dim-blurb">v1 API routes are clean TypeScript. Legacy /api/ routes drag the score.</p>
+    </a>
+
+    <a href="#prod" class="dim-card fade" style="animation-delay:0.42s">
+      <div class="dim-top"><span class="dim-name">Production Readiness</span><span class="dim-num">81</span></div>
+      <div class="bar-track"><div class="bar-fill" data-w="81%"></div></div>
+      <p class="dim-blurb">Sentry, pino, Inngest, CI pipeline. ChatWidget commented out in root layout.</p>
+    </a>
+
+  </div>
+
+  <hr />
+
+  <!-- ─── Full evaluation ───────────────────────────── -->
+  <p class="section-eyebrow">Full evaluation — unedited</p>
+
+  <div class="detail fade" id="arch" style="animation-delay:0.06s">
+    <div class="detail-head">
+      <span class="detail-score">82</span>
+      <h2>Architecture</h2>
+    </div>
+    <div class="detail-card">
+      <div class="best-bit">
+        The Server/Client split is genuinely disciplined. <code>ArtworkCard.tsx</code> is the most complex client component and it earns <code>use client</code> — localStorage, event dispatch, fetch, hover state. The three-client Supabase pattern (<code>createClient</code> / <code>createPublicClient</code> / <code>createAdminClient</code>) is a real architecture decision. <code>revalidate</code> is set correctly on every page (60s for live contest, 3600s for archive/blog, 300s for leaderboard). <code>Promise.all</code> used consistently where parallel fetches exist.
+      </div>
+      <div class="weak-bit">
+        Two parallel API surfaces exist: <code>/api/v1/</code> (the canonical one) and legacy <code>/api/</code> routes (<code>/api/subscribe</code>, <code>/api/artist-application</code>, <code>/api/comments</code>, <code>/api/admin/*</code>). The rule "never /api/ — always /api/v1/" is violated by at least 6 routes. Client code calling <code>/api/subscribe</code> will bypass any future v1 middleware.
+      </div>
+      <div class="fix-box">
+        Move all <code>/api/</code> routes to <code>/api/v1/</code> and add redirect shims for any client code still pointing at old paths. One migration pass, not a refactor.
+      </div>
+    </div>
+  </div>
+
+  <div class="detail fade" id="db" style="animation-delay:0.06s">
+    <div class="detail-head">
+      <span class="detail-score">88</span>
+      <h2>Database Design</h2>
+    </div>
+    <div class="detail-card">
+      <div class="best-bit">
+        The <code>submit_vote</code> RPC is the best single decision in this codebase. One atomic transaction, three-layer duplicate detection (IP hash, user_id, email hash), <code>contest_id</code> derived from <code>artwork_id</code> inside the function. The migration history documents real production bugs — double-increment trigger (20240018), ambiguous column bugs (20240017, 20240022, 20240023). All 8 required indexes exist. <code>CHECK (vote_count &gt;= 0)</code> constraint in 20240019 is exactly right.
+      </div>
+      <div class="weak-bit">
+        Duplicate migration filename — <code>20240025_fix_contest_vote_stats_cartesian.sql</code> and <code>20240025_add_artworks_submitted_by_fk.sql</code> both exist. One will be silently skipped by the Supabase CLI. Migration state is ambiguous on any fresh environment.
+      </div>
+      <div class="fix-box">
+        Rename <code>20240025_fix_contest_vote_stats_cartesian.sql</code> to a <code>20240026+</code> filename. The collision causes undefined behaviour on a fresh <code>supabase db push</code>.
+      </div>
+    </div>
+  </div>
+
+  <div class="detail fade" id="security" style="animation-delay:0.06s">
+    <div class="detail-head">
+      <span class="detail-score">84</span>
+      <h2>Security</h2>
+    </div>
+    <div class="detail-card">
+      <div class="best-bit">
+        Nonce-based CSP (not <code>unsafe-eval</code> in production), HSTS with preload, <code>X-Frame-Options: DENY</code>, <code>Permissions-Policy</code>. IP hashing with salt before any storage. Two-lane rate limiting. Vote API op order is exactly right: parse → validate → hash → rate limit → DB. Admin middleware checks both auth and role in <code>middleware.ts</code>.
+      </div>
+      <div class="weak-bit">
+        CSP <code>style-src</code> is <code>'unsafe-inline'</code> globally — inline scripts are nonce-protected but inline styles are not. The <code>/api/subscribe</code> route calls <code>hashIP(getClientIP(request))</code> at line 15 without a null guard — if <code>getClientIP</code> returns empty string, all null-IP subscribers share one rate limit bucket.
+      </div>
+      <div class="fix-box">
+        Add a null check in <code>/api/subscribe/route.ts:15</code> (same pattern as the vote route which already rejects on null IP). Document the <code>style-src 'unsafe-inline'</code> decision as a deliberate tradeoff for the inline-style-heavy design system.
+      </div>
+    </div>
+  </div>
+
+  <div class="detail fade" id="realtime" style="animation-delay:0.06s">
+    <div class="detail-head">
+      <span class="detail-score">86</span>
+      <h2>Real-time Features</h2>
+    </div>
+    <div class="detail-card">
+      <div class="best-bit">
+        The optimistic + Realtime dual-path is correctly implemented. <code>ContestLiveSidebar.tsx</code> handles both — <code>vote:cast</code> CustomEvent fires instantly for own votes, Supabase <code>postgres_changes</code> confirms for other users. The Realtime handler replaces the count entirely rather than incrementing — no double-counting when both fire for the same vote. Channel cleanup on unmount is correct. The <code>window</code> event bus pattern is clean — no external library needed.
+      </div>
+      <div class="weak-bit">
+        <code>ContestLiveSidebar.tsx</code> has <code>#b0b0c8</code> and <code>#c07840</code> hardcoded as hex at lines 87–88 and 203–207. Same issue in <code>LeaderboardList.tsx:12–16</code>. A <code>forceUpdate</code> 10-second interval at line 31–34 is described in a comment as "used by parent ticker, not here" — it is actively running in production with no visible effect.
+      </div>
+      <div class="fix-box">
+        Add <code>--color-rank-silver: #b0b0c8</code> and <code>--color-rank-bronze: #c07840</code> to <code>globals.css</code>, then swap the hardcoded values in both components. Kills two issues in one pass.
+      </div>
+    </div>
+  </div>
+
+  <div class="detail fade" id="api" style="animation-delay:0.06s">
+    <div class="detail-head">
+      <span class="detail-score">80</span>
+      <h2>API Design</h2>
+    </div>
+    <div class="detail-card">
+      <div class="best-bit">
+        The <code>/api/v1/vote</code> route is textbook. Op order documented and enforced. Every response shape is consistent. Error codes are mapped explicitly. Unexpected RPC codes go to Sentry. <code>requestId</code> flows through every log line. <code>jsonResponse</code> wrapper ensures consistent format.
+      </div>
+      <div class="weak-bit">
+        Three issues: the duplicate <code>/api/</code> surface (6+ routes in the wrong place); <code>vote/route.ts:171</code> hardcodes <code>"You have used all 10 votes"</code> in the error map — should come from <code>system_config</code>; and <code>requestId</code> is generated but never forwarded as <code>X-Request-Id</code> in the response, making client-server log correlation impossible.
+      </div>
+      <div class="fix-box">
+        Add <code>res.headers.set('X-Request-Id', requestId)</code> to <code>jsonResponse</code> in <code>lib/logger.ts</code>. One line. Unblocks client-server log correlation permanently.
+      </div>
+    </div>
+  </div>
+
+  <div class="detail fade" id="frontend" style="animation-delay:0.06s">
+    <div class="detail-head">
+      <span class="detail-score">79</span>
+      <h2>Frontend Quality</h2>
+    </div>
+    <div class="detail-card">
+      <div class="best-bit">
+        <code>ArtworkCard.tsx</code> is notably good. CSS variable tokens throughout. The accent colour system with 6 variants via <code>ACCENT_COLORS[]</code> is clean. Accessibility fundamentals done right: <code>role="button"</code>, <code>aria-label</code>, <code>aria-pressed</code>, keyboard handler. <code>aspect-square</code> wrapper on every image. <code>priority</code> on first 2 images only. No raw <code>img</code> tags anywhere.
+      </div>
+      <div class="weak-bit">
+        <code>app/page.tsx</code> is 750 lines of JSX with ~200 inline style objects. <code>StatCard</code>, <code>StepCard</code>, and <code>PostCard</code> are defined inline — they belong in <code>components/home/</code>. A <code>&lt;style&gt;</code> tag with a media query lives inside <code>app/contests/ai-art/[id]/page.tsx:165</code> — that is a <code>globals.css</code> problem leaking into a page component. <code>TAG_COLORS</code>/<code>TAG_TEXT</code> are duplicated wholesale.
+      </div>
+      <div class="fix-box">
+        Extract <code>StatCard</code>, <code>StepCard</code>, <code>PostCard</code> from <code>app/page.tsx</code> into <code>components/home/</code> and move the <code>.contest-sidebar</code> media query to <code>globals.css</code>. Removes ~300 lines from the page file and makes the intent legible.
+      </div>
+    </div>
+  </div>
+
+  <div class="detail fade" id="seo" style="animation-delay:0.06s">
+    <div class="detail-head">
+      <span class="detail-score">85</span>
+      <h2>SEO / AEO</h2>
+    </div>
+    <div class="detail-card">
+      <div class="best-bit">
+        Every public page has full metadata: title, description, canonical (from <code>SITE_URL</code>, never hardcoded), openGraph, twitter card. JSON-LD on homepage (WebSite), contest (Event), blog post (Article), about (Person), leaderboard (ItemList), blog index (Blog). Dynamic sitemap, correct robots.txt. Blog post metadata includes <code>publishedTime</code>, <code>authors</code>, and <code>tags</code>.
+      </div>
+      <div class="weak-bit">
+        The sitemap lists active contests as <code>/contest/${id}</code> but the canonical is <code>/contests/ai-art/${id}</code> — a crawler follows the sitemap URL and hits a redirect, potentially losing link equity. The OG image is the same static <code>/og-image.png</code> on every page — the dynamic OG route already exists but is not wired into <code>generateMetadata</code>.
+      </div>
+      <div class="fix-box">
+        Wire the existing <code>/api/og/contest/[id]</code> route into contest <code>generateMetadata</code>. A real artwork image in every link preview instead of a static banner — 5 lines of code, material improvement.
+      </div>
+    </div>
+  </div>
+
+  <div class="detail fade" id="perf" style="animation-delay:0.06s">
+    <div class="detail-head">
+      <span class="detail-score">83</span>
+      <h2>Performance</h2>
+    </div>
+    <div class="detail-card">
+      <div class="best-bit">
+        ISR applied correctly everywhere — 60s on contest, 3600s on archive/blog, 300s on leaderboard. <code>createPublicClient()</code> on all public read paths (no cookie overhead, no dynamic rendering penalty). Both fonts via <code>next/font/google</code> with <code>display: swap</code>. No <code>&lt;link&gt;</code> font tags. <code>priority</code> on first 2 images only. Blog posts fully static via <code>generateStaticParams</code>.
+      </div>
+      <div class="weak-bit">
+        The authenticated contest page fires the user votes query after the session check (<code>app/contests/ai-art/[id]/page.tsx:93</code>) rather than in the initial <code>Promise.all</code> — adding a sequential ~40ms DB round-trip on every authenticated page load. Homepage <code>mosaicArtworks</code> and <code>statsRows</code> queries could also run in parallel but sit in the same serial chain.
+      </div>
+      <div class="fix-box">
+        Parallelise the user votes query with the contest/artworks queries using <code>Promise.all</code>. Start it as a conditional promise on <code>session?.user?.id</code>. Removes a guaranteed sequential round-trip from every authenticated contest load.
+      </div>
+    </div>
+  </div>
+
+  <div class="detail fade" id="quality" style="animation-delay:0.06s">
+    <div class="detail-head">
+      <span class="detail-score">76</span>
+      <h2>Code Quality</h2>
+    </div>
+    <div class="detail-card">
+      <div class="best-bit">
+        No <code>console.log</code> in production code. No TypeScript <code>any</code> in any <code>/api/v1/</code> route. Comment discipline in the vote route is good — comments explain WHY (migration references, race condition avoidance), not WHAT. Migration files name their purpose explicitly.
+      </div>
+      <div class="weak-bit">
+        The legacy <code>/api/</code> routes contain <code>any</code> usage in admin components and older handlers. The comment in <code>ContestLiveSidebar.tsx:33</code> says "used by parent ticker, not here" for a 10-second interval that serves no purpose in that component — misleading and actively running. The duplicate migration filename is a code quality issue. <code>app/page.tsx</code> defines three component functions inline in a 750-line file.
+      </div>
+      <div class="fix-box">
+        Audit the <code>/api/</code> (non-v1) routes for <code>any</code> usage and bring them to v1 standards. The v1 routes are clean — the legacy routes are dragging the score.
+      </div>
+    </div>
+  </div>
+
+  <div class="detail fade" id="prod" style="animation-delay:0.06s">
+    <div class="detail-head">
+      <span class="detail-score">81</span>
+      <h2>Production Readiness</h2>
+    </div>
+    <div class="detail-card">
+      <div class="best-bit">
+        Sentry is wired and the vote route explicitly captures unexpected RPC error codes via <code>captureMessage</code>. pino structured logging with <code>requestId</code> in every route. Inngest automation handles the full contest lifecycle. CI pipeline: type-check → lint → unit tests → build → Playwright E2E. Environment variables documented. Vercel deployment with custom domain.
+      </div>
+      <div class="weak-bit">
+        <code>ChatWidget</code> is commented out at both lines 11 and 75 of <code>app/layout.tsx</code> — a commented-out feature in the root layout of a production app is a shipped TODO. The <code>/api/subscribe</code> route lacks a null guard on <code>getClientIP</code>. <code>requestId</code> not forwarded as <code>X-Request-Id</code> in responses.
+      </div>
+      <div class="fix-box">
+        Remove the ChatWidget comments (ship it or delete it) and add <code>X-Request-Id</code> forwarding to <code>jsonResponse</code>. Both are one-liners with immediate production value.
+      </div>
+    </div>
+  </div>
+
+  <hr />
+
+  <!-- ─── What's next ───────────────────────────────── -->
+  <div class="whats-next fade">
+    <p class="section-eyebrow">What comes next</p>
+    <h2>What would push this to 90+</h2>
+    <p>
+      The bones are strong. Pushing past 90 is not a rewrite — it is five targeted passes,
+      each under an hour, that clean up the surface and close the remaining gaps.
+    </p>
+    <div class="next-list">
+
+      <div class="next-item">
+        <span class="next-n">01</span>
+        <div class="next-body">
+          <strong>Consolidate the API surface</strong>
+          <p>Move <code>/api/subscribe</code>, <code>/api/artist-application</code>, <code>/api/comments</code>, and all <code>/api/admin/*</code> routes to <code>/api/v1/</code>. The v1 routes are production-quality — the legacy routes violate a documented architectural rule and double the maintenance surface.</p>
+        </div>
+        <span class="next-effort">~2 hrs</span>
+      </div>
+
+      <div class="next-item">
+        <span class="next-n">02</span>
+        <div class="next-body">
+          <strong>Fix the duplicate migration filename</strong>
+          <p>Both <code>20240025_fix_contest_vote_stats_cartesian.sql</code> and <code>20240025_add_artworks_submitted_by_fk.sql</code> exist. On a fresh <code>supabase db push</code> one is silently skipped. Rename the cartesian fix to <code>20240026</code> and document which ran first.</p>
+        </div>
+        <span class="next-effort">10 min</span>
+      </div>
+
+      <div class="next-item">
+        <span class="next-n">03</span>
+        <div class="next-body">
+          <strong>Add CSS tokens for rank colours</strong>
+          <p>Add <code>--color-rank-silver</code> and <code>--color-rank-bronze</code> to <code>globals.css</code> and replace the hardcoded <code>#b0b0c8</code> / <code>#c07840</code> in <code>ContestLiveSidebar.tsx</code> and <code>LeaderboardList.tsx</code>. Fixes both the frontend quality and code quality scores in one pass.</p>
+        </div>
+        <span class="next-effort">20 min</span>
+      </div>
+
+      <div class="next-item">
+        <span class="next-n">04</span>
+        <div class="next-body">
+          <strong>Extract inline components from app/page.tsx</strong>
+          <p><code>StatCard</code>, <code>StepCard</code>, and <code>PostCard</code> are defined inline in a 750-line file. Moving them to <code>components/home/</code> removes ~300 lines from <code>page.tsx</code>, makes the file reviewable, and makes the components individually testable. This is the most visible code quality issue to anyone reading the codebase cold.</p>
+        </div>
+        <span class="next-effort">20 min</span>
+      </div>
+
+      <div class="next-item">
+        <span class="next-n">05</span>
+        <div class="next-body">
+          <strong>Wire the dynamic OG image to contest pages</strong>
+          <p>The route already exists at <code>/api/og/contest/[id]</code>. Pointing <code>generateMetadata</code> at it for contest pages takes 5 lines of code. Every shared link gets a real artwork image instead of the static banner — for a portfolio project, every shared link is a demo.</p>
+        </div>
+        <span class="next-effort">30 min</span>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<!-- ─── Footer ─────────────────────────────────────── -->
+<footer>
+  <div class="wrap">
+    <div class="footer-score">83<span>/100</span></div>
+    <p class="footer-line">
+      Evaluated by Claude Sonnet 4.6 — source files read, not summarised<br />
+      Built by <a href="https://olliedoesis.dev/about">Oliver White</a>
+      &nbsp;·&nbsp;
+      <a href="https://olliedoesis.dev">olliedoesis.dev</a>
+      &nbsp;·&nbsp;
+      <a href="https://github.com/olliedoesisdev/ai-art-arena">github.com/olliedoesisdev/ai-art-arena</a>
+    </p>
+  </div>
+</footer>
+
+<script>
+  // Expand/collapse the prompt
+  function togglePrompt() {
+    const btn = document.getElementById('toggle-btn');
+    const box = document.getElementById('prompt-text');
+    const isOpen = btn.classList.contains('open');
+    btn.classList.toggle('open', !isOpen);
+    box.style.display = isOpen ? 'none' : 'block';
+  }
+
+  // Animate bars in on scroll
+  const fills = document.querySelectorAll('.bar-fill');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.width = e.target.dataset.w;
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.4 });
+  fills.forEach(f => io.observe(f));
+</script>
+
+</body>
+</html>
