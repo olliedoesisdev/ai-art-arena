@@ -20,7 +20,7 @@ export function ArchiveButton({ contestId }: { contestId: string }) {
     setIsArchiving(true);
 
     try {
-      const response = await fetch(`/api/admin/contests/${contestId}/archive`, {
+      const response = await fetch(`/api/v1/admin/contests/${contestId}/archive`, {
         method: "POST",
       });
 

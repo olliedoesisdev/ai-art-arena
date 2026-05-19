@@ -499,7 +499,7 @@ function Step3({
     fd.append("file", file);
 
     try {
-      const res = await fetch("/api/upload/submission", { method: "POST", body: fd });
+      const res = await fetch("/api/v1/upload/submission", { method: "POST", body: fd });
       const result = await res.json();
       if (!res.ok) { toast.error(result.error ?? "Upload failed."); setIsUploading(false); return; }
       onImageUpload({ url: result.url, path: result.path, preview });
@@ -872,7 +872,7 @@ export function ArtistOnboarding() {
         submission_image_path: uploadedImage.path,
       };
 
-      const res = await fetch("/api/artist-application", {
+      const res = await fetch("/api/v1/artist-application", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

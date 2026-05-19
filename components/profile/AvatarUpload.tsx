@@ -44,7 +44,7 @@ export function AvatarUpload({ avatarUrl, displayName, isOwnProfile, onAvatarCha
     fd.append("file", file);
 
     try {
-      const res = await fetch("/api/profile/avatar", { method: "POST", body: fd });
+      const res = await fetch("/api/v1/profile/avatar", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) {
         setPreviewUrl(null);
@@ -65,7 +65,7 @@ export function AvatarUpload({ avatarUrl, displayName, isOwnProfile, onAvatarCha
 
   async function handleRemove() {
     try {
-      const res = await fetch("/api/profile/avatar", { method: "DELETE" });
+      const res = await fetch("/api/v1/profile/avatar", { method: "DELETE" });
       const data = await res.json();
       if (!res.ok) {
         toast.error(data.error ?? "Failed to remove photo.");

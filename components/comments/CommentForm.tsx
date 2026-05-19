@@ -20,7 +20,7 @@ export function CommentForm({ artworkId }: Props) {
     setErrorMsg("");
 
     try {
-      const res = await fetch("/api/comments", {
+      const res = await fetch("/api/v1/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ artwork_id: artworkId, name, email: email || undefined, body }),

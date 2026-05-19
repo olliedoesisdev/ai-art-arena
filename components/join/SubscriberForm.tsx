@@ -42,7 +42,7 @@ export function SubscriberForm() {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch("/api/subscribe", {
+      const res = await fetch("/api/v1/notify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim(), email: email.trim() }),

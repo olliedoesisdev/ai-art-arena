@@ -89,7 +89,7 @@ export function UploadArtworksForm({ contests, defaultContestId, defaultArtworkC
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res = await fetch("/api/admin/artworks/upload-image", {
+      const res = await fetch("/api/v1/admin/artworks/upload-image", {
         method: "POST",
         body: fd,
       });
@@ -137,7 +137,7 @@ export function UploadArtworksForm({ contests, defaultContestId, defaultArtworkC
     setIsSubmitting(true);
 
     try {
-      const res = await fetch("/api/admin/artworks", {
+      const res = await fetch("/api/v1/admin/artworks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

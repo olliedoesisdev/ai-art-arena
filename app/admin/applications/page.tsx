@@ -186,7 +186,7 @@ export default function ApplicationsPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/admin/applications");
+      const res = await fetch("/api/v1/admin/applications");
       if (!res.ok) throw new Error("Failed to load");
       const data = await res.json() as { applications: ArtistApplication[] };
       setRows(data.applications);
@@ -200,7 +200,7 @@ export default function ApplicationsPage() {
   useEffect(() => { void fetchApplications(); }, [fetchApplications]);
 
   const handleStatusChange = useCallback(async (id: string, status: ArtistApplicationStatus, notes?: string) => {
-    const res = await fetch(`/api/admin/applications/${id}`, {
+    const res = await fetch(`/api/v1/admin/applications/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status, admin_notes: notes }),
