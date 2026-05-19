@@ -764,6 +764,7 @@ Current migrations (applied in order):
 22. `20240022_fix_submit_vote_ambiguous_contest_id.sql` — fixes error 42702: qualifies all votes/system_config column refs with table aliases to resolve ambiguity with RETURNS TABLE column named contest_id
 23. `20240023_fix_submit_vote_ambiguous_vote_count.sql` — fixes error 42702: qualifies UPDATE artworks RETURNING clause with table alias to resolve ambiguity with RETURNS TABLE column named vote_count
 24. `20240024_raise_anon_vote_cap.sql` — raises max_votes_per_ip_per_contest to 50; restores SET search_path = public, pg_temp on submit_vote (security regression from 20240023)
+25. `20240025_add_artworks_submitted_by_fk.sql` — adds FK artworks.submitted_by → public.users; without this PostgREST cannot resolve the submitter join and the entire artworks query returns null (photo contest showed 0 artworks)
 
 ---
 
