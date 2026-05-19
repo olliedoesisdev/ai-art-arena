@@ -48,6 +48,33 @@ export function ContestLiveSidebar({ contestId, initialArtworks }: Props) {
     return () => clearInterval(interval);
   }, []);
 
+  // Optimistic update — fires the instant the user's own vote is confirmed
+  useEffect(() => {
+    function onVoteCast(e: Event) {
+      const { artworkId, artworkTitle, contestId: cId } = (e as CustomEvent).detail as {
+        artworkId: string;
+        artworkTitle: string;
+        contestId: string;
+      };
+      if (cId !== contestId) return;
+      const entry: TickerEntry = {
+        id: `optimistic-${artworkId}-${Date.now()}`,
+        artworkTitle,
+        timestamp: Date.now(),
+      };
+      setTicker((t) => [entry, ...t].slice(0, 10));
+      prevCounts.current[artworkId] = (prevCounts.current[artworkId] ?? 0) + 1;
+      setArtworks((prev) => {
+        const next = prev.map((a) =>
+          a.id === artworkId ? { ...a, vote_count: a.vote_count + 1 } : a
+        );
+        return [...next].sort((a, b) => b.vote_count - a.vote_count);
+      });
+    }
+    window.addEventListener("vote:cast", onVoteCast);
+    return () => window.removeEventListener("vote:cast", onVoteCast);
+  }, [contestId]);
+
   useEffect(() => {
     const supabase = createBrowserClient();
     const channel = supabase
