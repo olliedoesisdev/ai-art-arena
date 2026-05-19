@@ -12,7 +12,11 @@ export async function POST(request: NextRequest) {
   logger.info({ requestId, path: "/api/subscribe" }, "subscribe request received");
 
   try {
-    const ipHash = hashIP(getClientIP(request));
+    const clientIP = getClientIP(request);
+    if (!clientIP) {
+      return NextResponse.json({ error: "Unable to verify request origin" }, { status: 400 });
+    }
+    const ipHash = hashIP(clientIP);
     const { success: allowed } = await authRateLimit.limit(`subscribe:${ipHash}`);
     if (!allowed) {
       return NextResponse.json({ error: "Too many requests — try again later" }, { status: 429 });

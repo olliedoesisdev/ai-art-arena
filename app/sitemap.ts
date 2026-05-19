@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .order("contest_number", { ascending: false }),
     supabase
       .from("contests")
-      .select("id")
+      .select("id, contest_type")
       .eq("status", "active")
       .limit(1)
       .maybeSingle(),
@@ -30,7 +30,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const contestUrls: MetadataRoute.Sitemap = active?.id
-    ? [{ url: `${BASE}/contest/${active.id}`, lastModified: new Date(), changeFrequency: "hourly", priority: 0.9 }]
+    ? [{
+        url: `${BASE}/contests/${active.contest_type === "photo" ? "photo" : "ai-art"}/${active.id}`,
+        lastModified: new Date(),
+        changeFrequency: "hourly",
+        priority: 0.9,
+      }]
     : [];
 
   const blogUrls: MetadataRoute.Sitemap = ALL_POSTS.map((post) => ({
