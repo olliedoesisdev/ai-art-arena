@@ -1388,10 +1388,340 @@ const nextConfig: NextConfig = {
   },
 ];
 
+// ─── Directed Output build log posts ─────────────────────────────────────────
+
+export const BUILD_LOG_POSTS: BlogPost[] = [
+  {
+    slug: "supabase-rpc-replace-multiple-queries",
+    title: "Why I replaced 5 database queries with one atomic Supabase function",
+    excerpt: "Five sequential database queries in a vote handler create race conditions and ~200ms latency. One atomic PostgreSQL function eliminates both. Here is the exact problem, the fix, and what the refinement loop looked like getting there.",
+    publishedAt: "2026-05-19",
+    readingTime: 8,
+    tags: ["Supabase", "PostgreSQL", "Performance"],
+    sections: [
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. The vote endpoint started as five sequential database calls: check the contest is active, verify the artwork exists, check for a duplicate vote, insert the vote row, increment the artwork count. It worked. It was also fragile, slow, and had a race condition hiding in plain sight.",
+      },
+      {
+        type: "callout",
+        variant: "info",
+        content: "This is part of the Directed Output build log — every architectural decision behind AI Art Arena documented in full. The methodology behind these decisions lives at /process.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The problem with sequential queries",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris. Five round trips to the database meant five network hops. At ~40ms per hop that is 200ms minimum before a response can be sent. But the latency was not the real problem.",
+      },
+      {
+        type: "comparison",
+        left: {
+          label: "5 sequential queries",
+          items: [
+            "~200ms minimum latency",
+            "Race condition between check and insert",
+            "Any query can fail independently",
+            "No atomicity guarantee",
+            "Vote count can be wrong under concurrency",
+          ],
+        },
+        right: {
+          label: "1 atomic RPC function",
+          items: [
+            "~40ms — single round trip",
+            "No race condition possible",
+            "All-or-nothing transaction",
+            "PostgreSQL guarantees atomicity",
+            "Vote count always correct",
+          ],
+        },
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The refinement loop that got here",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. The first version of this function had an ambiguous column reference that only surfaced in production — when the RETURNS TABLE declaration included a column named vote_count and the UPDATE clause returned a column with the same name, PostgreSQL threw error 42702. This is the kind of bug that the refinement loop catches: you do not accept the first working version, you keep pushing until you understand every edge case.",
+      },
+      {
+        type: "callout",
+        variant: "tip",
+        content: "The full Directed Output methodology — how the refinement loop works and why the first response is never the answer — is documented at /process.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "What changed",
+      },
+      {
+        type: "metric-grid",
+        items: [
+          { label: "Before (5 queries)", value: "~200ms", sub: "sequential round trips" },
+          { label: "After (1 RPC)", value: "~40ms", sub: "single atomic transaction" },
+          { label: "Latency reduction", value: "80%", sub: "p50 vote endpoint" },
+          { label: "Race conditions", value: "0", sub: "eliminated by atomicity" },
+        ],
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. The next problem in the build — enforcing rate limits without storing raw IP addresses — is covered in the next post.",
+      },
+    ],
+  },
+
+  {
+    slug: "privacy-safe-rate-limiting-nextjs",
+    title: "How I enforced rate limits in Next.js without ever storing an IP address",
+    excerpt: "Storing raw IP addresses is a GDPR liability. Hashing them one-way with a salt gives you all the rate limiting you need with none of the exposure. Here is the exact implementation and why the salt can never change after launch.",
+    publishedAt: "2026-05-18",
+    readingTime: 7,
+    tags: ["Security", "Rate Limiting", "Upstash", "Next.js"],
+    sections: [
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Storing raw IP addresses exposes you to GDPR risk, logging liability, and the possibility of leaking personally identifiable information in a breach. The solution is one-way hashing: SHA-256 with a salt, truncated to 32 characters. You get a stable identifier for rate limiting that cannot be reversed to an IP address.",
+      },
+      {
+        type: "callout",
+        variant: "info",
+        content: "This is part of the Directed Output build log — every architectural decision behind AI Art Arena documented in full. The methodology lives at /process.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "Why raw IP storage is a liability",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. IP addresses are considered personal data under GDPR in most interpretations. Storing them in a votes table, in Redis, or in logs creates a liability surface that is easy to avoid entirely.",
+      },
+      {
+        type: "table",
+        headers: ["Approach", "Reversible?", "GDPR risk", "Rate limiting works?"],
+        rows: [
+          ["Store raw IP", "Yes", "High — PII in database", "Yes"],
+          ["Hash without salt", "Partially — rainbow tables", "Medium", "Yes"],
+          ["Hash with secret salt", "No — computationally infeasible", "None", "Yes"],
+        ],
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The salt problem — why you can never change it",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. The salt is a secret input to the hash function. If you change it after launch, every existing hash in Redis and the database becomes orphaned. The system loses its memory of who has already voted. This is not a theoretical problem — it is a complete integrity reset. The env var must be generated once and never rotated without a migration plan.",
+      },
+      {
+        type: "callout",
+        variant: "warning",
+        content: "Treat IP_HASH_SALT like a database encryption key. Generate once with openssl rand -base64 32. Never rotate after the first vote is cast without a plan to rehash all existing records.",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. The previous post covers the atomic Supabase function that this rate limiter protects. The next post covers NextAuth v5 — specifically running GitHub OAuth, credentials, and magic links in the same app without conflicts.",
+      },
+    ],
+  },
+
+  {
+    slug: "nextauth-v5-oauth-credentials-magic-link",
+    title: "NextAuth v5: running GitHub OAuth, credentials, and magic links in the same app",
+    excerpt: "Most NextAuth v5 tutorials show one auth method in isolation. Running all three in the same app — with shared session types, middleware that handles all cases, and a users table that merges accounts — is a different problem entirely.",
+    publishedAt: "2026-05-17",
+    readingTime: 9,
+    tags: ["NextAuth", "Authentication", "Next.js", "App Router"],
+    sections: [
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. The official NextAuth v5 docs show GitHub OAuth in isolation. Credentials in isolation. Magic links in isolation. Running all three in the same app means they share a session type, share a users table, and need a middleware that handles every case correctly. This is the part that is not documented.",
+      },
+      {
+        type: "callout",
+        variant: "info",
+        content: "This is part of the Directed Output build log. The methodology — how the refinement loop turns an undocumented problem into a solution you actually understand — is at /process.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The three-provider problem",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris. GitHub OAuth creates a user on first sign-in. Credentials requires the user to already exist. Magic links need to create the user if they do not exist, then send an email. All three need to land in the same users table with the same session shape.",
+      },
+      {
+        type: "table",
+        headers: ["Provider", "Creates user?", "Email required?", "Password required?", "Gotcha"],
+        rows: [
+          ["GitHub OAuth", "Yes — on first sign-in", "From GitHub profile", "No", "Email may be private on GitHub — must handle null"],
+          ["Credentials", "No — user must exist", "Yes", "Yes", "Must hash password and verify — never store plaintext"],
+          ["Magic link (email)", "Yes — if not exists", "Yes", "No", "Resend must be called inside the handler, not at module level"],
+        ],
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The middleware wrapping pattern",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore. In NextAuth v4 you used withAuth() from next-auth/middleware. In v5 that is gone. The new pattern wraps your middleware handler in the auth() export from auth.ts — which means you can apply security headers, redirects, and auth checks in the same function, in the same file.",
+      },
+      {
+        type: "callout",
+        variant: "tip",
+        content: "The auth() call in middleware adds session validation on every matched request. Keep the matcher pattern specific — exclude static assets and routes that do not need auth context. This shaves meaningful latency off static asset responses.",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. The previous post covers privacy-safe rate limiting. The next post covers building a live vote counter that hydrates correctly from SSR without a flash of wrong data.",
+      },
+    ],
+  },
+
+  {
+    slug: "supabase-realtime-vote-counter-ssr-hydration",
+    title: "Building a live vote counter that hydrates from SSR and updates in real time",
+    excerpt: "A Supabase Realtime subscription in a Client Component updates vote counts live. But the initial count comes from SSR. If you get the hydration wrong, users see a flash of zero before the real count appears. Here is the pattern that eliminates it.",
+    publishedAt: "2026-05-16",
+    readingTime: 7,
+    tags: ["Supabase", "Next.js", "App Router", "Performance"],
+    sections: [
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. The contest page loads with vote counts already rendered — Server Component fetches the data at request time. Then the Client Component takes over and subscribes to Supabase Realtime so counts update without a page refresh. The gap between these two moments is where the hydration problem lives.",
+      },
+      {
+        type: "callout",
+        variant: "info",
+        content: "This is part of the Directed Output build log. The full methodology lives at /process.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "Why you cannot fetch data in a Client Component here",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. The wrong pattern is to fetch the initial vote count in a useEffect inside the Client Component. This means the count is zero on first render, then jumps to the real number when the fetch resolves — a visible flash that undermines trust in the vote counts. The correct pattern is to pass the server-fetched count as an initialCount prop and use that as the useState initial value.",
+      },
+      {
+        type: "comparison",
+        left: {
+          label: "Wrong: fetch in useEffect",
+          items: [
+            "Count is 0 on first render",
+            "Visible flash when data loads",
+            "Extra network request after page load",
+            "Cannot be SSR-cached",
+            "Breaks with JavaScript disabled",
+          ],
+        },
+        right: {
+          label: "Correct: initialCount from SSR",
+          items: [
+            "Count is correct on first render",
+            "No flash — hydrates from server value",
+            "No extra network request",
+            "SSR cache works correctly",
+            "Gracefully degrades without JavaScript",
+          ],
+        },
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The Realtime channel cleanup",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris. Every Supabase Realtime channel subscription must be removed when the component unmounts. Missing the cleanup creates a memory leak and causes stale subscriptions to fire on unmounted components — which React will warn about in development.",
+      },
+      {
+        type: "callout",
+        variant: "warning",
+        content: "Create a new Supabase browser client inside the useEffect, not at module level. The browser client must only run in the browser. Creating it at module level causes SSR errors because the Supabase browser client accesses window.",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. The previous post covers NextAuth v5 multi-provider auth. The next post covers dynamic OG images — specifically the edge runtime gotchas that the official docs do not mention.",
+      },
+    ],
+  },
+
+  {
+    slug: "nextjs-og-image-edge-runtime-gotchas",
+    title: "Dynamic OG images in Next.js App Router: the edge runtime gotchas nobody documents",
+    excerpt: "The next/og ImageResponse API looks straightforward. Then you hit font loading restrictions, the no-Node.js-APIs constraint, CSS property limitations, and the question of where to put the route when your whole API lives under /api/v1/. Here is every gotcha in one place.",
+    publishedAt: "2026-05-15",
+    readingTime: 6,
+    tags: ["Next.js", "Performance", "App Router"],
+    sections: [
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. The AI Art Arena archive pages each need a unique social preview — winner artwork, vote count, contest number. The official next/og documentation makes this look simple. Then you hit the edge runtime and discover that half the things you would reach for in a normal route handler do not exist.",
+      },
+      {
+        type: "callout",
+        variant: "info",
+        content: "This is part of the Directed Output build log. The methodology — how the refinement loop turns undocumented problems into solutions you understand — is at /process.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "Why this route lives outside /api/v1/",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Every API route in this project uses the /api/v1/ prefix. The OG image route lives at /api/og/ — outside that convention deliberately. It is a public image endpoint, not an API. It returns an image, not JSON. The /api/v1/ prefix signals authenticated, versioned API endpoints. Putting an image generator there would be misleading.",
+      },
+      {
+        type: "table",
+        headers: ["Gotcha", "What happens", "Fix"],
+        rows: [
+          ["Font loading", "fetch() inside edge runtime has restrictions", "Fetch font file at build time, pass ArrayBuffer to ImageResponse"],
+          ["No fs module", "Cannot read font files from disk in edge runtime", "Use fetch() to load from a public URL instead"],
+          ["CSS flexbox only", "Many CSS properties not supported in Satori", "Stick to flexbox — no grid, no position absolute"],
+          ["No Node.js crypto", "Cannot use crypto module for hashing", "Use Web Crypto API: crypto.subtle.digest()"],
+          ["Image loading", "Remote images need explicit fetch + base64", "Fetch the image, convert to base64, pass as src"],
+        ],
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The route that actually works",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. The archive pages point their og:image metadata here — each archived contest gets a unique preview image with the winner artwork and vote count, generated on demand and cached at the edge indefinitely.",
+      },
+      {
+        type: "callout",
+        variant: "success",
+        content: "Edge runtime OG image routes are cached aggressively by Vercel. The first request for a given contest ID generates the image; every subsequent request serves it from the edge cache. For archived contests that never change, this means the generation cost is paid exactly once.",
+      },
+      {
+        type: "paragraph",
+        content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. You can see this in action on the archive page — every past contest has its own social preview. The previous post covers Supabase Realtime SSR hydration. This is the fifth post in the Directed Output build log.",
+      },
+    ],
+  },
+];
+
+export const ALL_POSTS: BlogPost[] = [...BUILD_LOG_POSTS, ...BLOG_POSTS];
+
 export function getPostBySlug(slug: string): BlogPost | undefined {
-  return BLOG_POSTS.find((p) => p.slug === slug);
+  return ALL_POSTS.find((p) => p.slug === slug);
 }
 
 export function getAllSlugs(): string[] {
-  return BLOG_POSTS.map((p) => p.slug);
+  return ALL_POSTS.map((p) => p.slug);
 }

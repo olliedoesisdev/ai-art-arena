@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
-import { BLOG_POSTS } from "@/lib/blog";
+import { ALL_POSTS } from "@/lib/blog";
 import { JsonLd } from "@/components/layout/JsonLd";
 
 export const revalidate = 3600;
@@ -109,7 +109,7 @@ function TagChip({ tag }: { tag: string }) {
   );
 }
 
-const sorted = [...BLOG_POSTS].sort(
+const sorted = [...ALL_POSTS].sort(
   (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
 );
 
@@ -121,7 +121,7 @@ const jsonLd = {
   url: `${SITE_URL}/blog`,
   author: { "@type": "Person", name: "Oliver White", url: `${SITE_URL}/about` },
   publisher: { "@type": "Organization", name: "AI Art Arena", url: SITE_URL },
-  blogPost: BLOG_POSTS.map((post) => ({
+  blogPost: ALL_POSTS.map((post) => ({
     "@type": "BlogPosting",
     headline: post.title,
     description: post.excerpt,
