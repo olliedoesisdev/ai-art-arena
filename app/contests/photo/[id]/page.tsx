@@ -13,6 +13,7 @@ import { CommentSection } from "@/components/comments/CommentSection";
 import { SignInNudge } from "@/components/contest/SignInNudge";
 import { ContestNotifyBanner } from "@/components/contest/ContestNotifyBanner";
 import { ContestLiveSidebar } from "@/components/contest/ContestLiveSidebar";
+import { VoteTicker } from "@/components/contest/VoteTicker";
 
 export const revalidate = 60;
 
@@ -200,8 +201,15 @@ export default async function PhotoContestPage({ params }: Props) {
               </div>
             )}
 
+            {contest.status === "active" && artworks && artworks.length > 0 && (
+              <VoteTicker
+                contestId={contest.id}
+                initialArtworkTitles={Object.fromEntries(artworks.map((a) => [a.id, a.title]))}
+              />
+            )}
+
             {artworks && artworks.length > 0 && (
-              <div style={{ marginTop: "64px", display: "flex", flexDirection: "column", gap: "48px" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "48px" }}>
                 {artworks.map((artwork) => (
                   <div key={artwork.id}>
                     <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "11px", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-text-muted)", marginBottom: "16px" }}>
