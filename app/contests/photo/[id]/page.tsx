@@ -12,6 +12,7 @@ import { SITE_URL } from "@/lib/site";
 import { CommentSection } from "@/components/comments/CommentSection";
 import { SignInNudge } from "@/components/contest/SignInNudge";
 import { ContestNotifyBanner } from "@/components/contest/ContestNotifyBanner";
+import { ContestLiveSidebar } from "@/components/contest/ContestLiveSidebar";
 
 export const revalidate = 60;
 
@@ -158,56 +159,76 @@ export default async function PhotoContestPage({ params }: Props) {
           </div>
         )}
 
-        {artworks && artworks.length > 0 ? (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-              gap: "16px",
-            }}
-          >
-            {artworks.map((artwork, index) => (
-              <ArtworkCard
-                key={artwork.id}
-                artwork={artwork}
-                contestId={contest.id}
-                index={index}
-                isLeading={artwork.vote_count === maxVotes && maxVotes > 0}
-                userVotesOnArtwork={userVotesPerArtwork[artwork.id] ?? 0}
-                userVotesOnContest={userVotesOnContest}
-                totalVotes={totalVotes}
-                contestEnded={contestEnded}
-              />
-            ))}
-          </div>
-        ) : (
-          <div
-            style={{
-              textAlign: "center",
-              padding: "80px 20px",
-              background: "var(--color-bg-surface)",
-              border: "1px solid var(--color-border-subtle)",
-              borderRadius: "14px",
-            }}
-          >
-            <p style={{ fontSize: "0.875rem", color: "var(--color-text-muted)" }}>
-              No approved submissions yet. Be the first to submit your photo.
-            </p>
-          </div>
-        )}
-
-        {artworks && artworks.length > 0 && (
-          <div style={{ marginTop: "64px", display: "flex", flexDirection: "column", gap: "48px" }}>
-            {artworks.map((artwork) => (
-              <div key={artwork.id}>
-                <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "11px", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-text-muted)", marginBottom: "16px" }}>
-                  Comments on &ldquo;{artwork.title}&rdquo;
-                </p>
-                <CommentSection artworkId={artwork.id} />
+        <div style={{ display: "flex", gap: "32px", alignItems: "flex-start" }}>
+          {/* Main content */}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {artworks && artworks.length > 0 ? (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+                  gap: "16px",
+                }}
+              >
+                {artworks.map((artwork, index) => (
+                  <ArtworkCard
+                    key={artwork.id}
+                    artwork={artwork}
+                    contestId={contest.id}
+                    index={index}
+                    isLeading={artwork.vote_count === maxVotes && maxVotes > 0}
+                    userVotesOnArtwork={userVotesPerArtwork[artwork.id] ?? 0}
+                    userVotesOnContest={userVotesOnContest}
+                    totalVotes={totalVotes}
+                    contestEnded={contestEnded}
+                  />
+                ))}
               </div>
-            ))}
+            ) : (
+              <div
+                style={{
+                  textAlign: "center",
+                  padding: "80px 20px",
+                  background: "var(--color-bg-surface)",
+                  border: "1px solid var(--color-border-subtle)",
+                  borderRadius: "14px",
+                }}
+              >
+                <p style={{ fontSize: "0.875rem", color: "var(--color-text-muted)" }}>
+                  No approved submissions yet. Be the first to submit your photo.
+                </p>
+              </div>
+            )}
+
+            {artworks && artworks.length > 0 && (
+              <div style={{ marginTop: "64px", display: "flex", flexDirection: "column", gap: "48px" }}>
+                {artworks.map((artwork) => (
+                  <div key={artwork.id}>
+                    <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "11px", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-text-muted)", marginBottom: "16px" }}>
+                      Comments on &ldquo;{artwork.title}&rdquo;
+                    </p>
+                    <CommentSection artworkId={artwork.id} />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        )}
+
+          {/* Live sidebar — only when active with artworks */}
+          {contest.status === "active" && artworks && artworks.length > 0 && (
+            <div style={{ width: "280px", flexShrink: 0 }}>
+              <ContestLiveSidebar
+                contestId={contest.id}
+                initialArtworks={artworks.map((a) => ({
+                  id: a.id,
+                  title: a.title,
+                  image_url: a.image_url,
+                  vote_count: a.vote_count,
+                }))}
+              />
+            </div>
+          )}
+        </div>
 
         <ContestNotifyBanner />
       </div>
