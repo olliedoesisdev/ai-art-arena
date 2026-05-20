@@ -2,6 +2,21 @@ import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 import type { NextAuthRequest } from "next-auth";
 
+const ONBOARDING_PATH = "/onboarding/username";
+const ONBOARDING_EXEMPT = [
+  "/onboarding",
+  "/api/",
+  "/signin",
+  "/signup",
+  "/auth",
+  "/_next",
+  "/favicon",
+  "/og-image",
+  "/robots",
+  "/sitemap",
+  "/audit",
+];
+
 export default auth((req: NextAuthRequest) => {
   const { pathname } = req.nextUrl;
 
@@ -19,6 +34,20 @@ export default auth((req: NextAuthRequest) => {
       homeUrl.searchParams.delete("callbackUrl");
       return NextResponse.redirect(homeUrl);
     }
+  }
+
+  // Force username setup for logged-in users who have not chosen one yet
+  const session = req.auth;
+  const isExempt = ONBOARDING_EXEMPT.some((p) => pathname.startsWith(p));
+  if (
+    session &&
+    !isExempt &&
+    pathname !== ONBOARDING_PATH &&
+    !(session.user as { username?: string })?.username
+  ) {
+    const onboardingUrl = req.nextUrl.clone();
+    onboardingUrl.pathname = ONBOARDING_PATH;
+    return NextResponse.redirect(onboardingUrl);
   }
 
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");

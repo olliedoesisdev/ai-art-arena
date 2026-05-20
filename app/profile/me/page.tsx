@@ -8,5 +8,9 @@ export default async function MyProfilePage() {
     redirect("/api/auth/signin?callbackUrl=/profile/me");
   }
 
-  redirect(`/profile/${session.user.id}`);
+  const username = (session.user as { username?: string | null }).username;
+  if (username) {
+    redirect(`/profile/${username}`);
+  }
+  redirect("/onboarding/username");
 }

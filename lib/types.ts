@@ -82,6 +82,7 @@ export interface Comment {
 
 export interface UserProfile {
   id: string;
+  username: string | null;
   display_name: string | null;
   bio: string | null;
   website_url: string | null;

@@ -4,12 +4,14 @@ import "next-auth/jwt";
 declare module "next-auth" {
   interface User {
     role?: "user" | "admin";
+    username?: string | null;
   }
 
   interface Session {
     user: {
       id: string;
       role: "user" | "admin";
+      username: string | null;
     } & DefaultSession["user"];
   }
 }
@@ -18,5 +20,6 @@ declare module "next-auth/jwt" {
   interface JWT {
     dbId?: string;
     role?: "user" | "admin";
+    username?: string | null;
   }
 }

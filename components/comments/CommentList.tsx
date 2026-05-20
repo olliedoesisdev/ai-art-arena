@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CommentThread, ReactionCounts } from "@/lib/types";
 import { ReactionBar } from "./ReactionBar";
 
@@ -58,6 +59,7 @@ function Avatar({ avatarUrl, name }: { avatarUrl?: string | null; name: string }
 function CommentBubble({
   id,
   authorName,
+  username,
   avatarUrl,
   body,
   createdAt,
@@ -67,6 +69,7 @@ function CommentBubble({
 }: {
   id: string;
   authorName: string;
+  username?: string | null;
   avatarUrl?: string | null;
   body: string;
   createdAt: string;
@@ -74,13 +77,32 @@ function CommentBubble({
   isReply: boolean;
   reactions: ReactionCounts;
 }) {
+  const displayName = authorName;
+  const profileHref = username ? `/profile/${username}` : null;
+
+  const NameEl = profileHref ? (
+    <Link href={profileHref} style={{ fontSize: "0.8125rem", fontWeight: 600, color: isAdminReply ? "var(--color-purple-light)" : "var(--color-text)", textDecoration: "none" }}>
+      {displayName}
+    </Link>
+  ) : (
+    <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: isAdminReply ? "var(--color-purple-light)" : "var(--color-text)" }}>
+      {displayName}
+    </span>
+  );
+
+  const AvatarEl = profileHref ? (
+    <Link href={profileHref} style={{ flexShrink: 0, lineHeight: 0 }}>
+      <Avatar avatarUrl={avatarUrl} name={displayName} />
+    </Link>
+  ) : (
+    <Avatar avatarUrl={avatarUrl} name={displayName} />
+  );
+
   return (
     <div
       style={{
         background: isAdminReply ? "var(--color-purple-dim2)" : "var(--color-bg-surface)",
-        border: isAdminReply
-          ? "1px solid rgba(139,92,246,0.2)"
-          : "1px solid rgba(139,92,246,0.1)",
+        border: isAdminReply ? "1px solid rgba(139,92,246,0.2)" : "1px solid rgba(139,92,246,0.1)",
         borderLeft: isAdminReply ? "3px solid var(--color-purple)" : undefined,
         borderRadius: "10px",
         padding: "14px 16px",
@@ -88,25 +110,15 @@ function CommentBubble({
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px", flexWrap: "wrap" }}>
-        <Avatar avatarUrl={avatarUrl} name={authorName} />
-        <span style={{
-          fontSize: "0.8125rem",
-          fontWeight: 600,
-          color: isAdminReply ? "var(--color-purple-light)" : "var(--color-text)",
-        }}>
-          {authorName}
-        </span>
+        {AvatarEl}
+        {NameEl}
+        {username && (
+          <span style={{ fontSize: "0.75rem", color: "var(--color-text-dim)", fontFamily: "var(--font-dm-mono)" }}>
+            @{username}
+          </span>
+        )}
         {isAdminReply && (
-          <span style={{
-            fontSize: "9px",
-            fontWeight: 700,
-            letterSpacing: "0.1em",
-            textTransform: "uppercase",
-            color: "var(--color-purple)",
-            background: "rgba(139,92,246,0.12)",
-            padding: "2px 7px",
-            borderRadius: "100px",
-          }}>
+          <span style={{ fontSize: "9px", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-purple)", background: "rgba(139,92,246,0.12)", padding: "2px 7px", borderRadius: "100px" }}>
             Admin
           </span>
         )}
@@ -141,8 +153,9 @@ export function CommentList({ threads }: Props) {
         <div key={comment.id} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           <CommentBubble
             id={comment.id}
-            authorName={comment.author_name}
-            avatarUrl={(comment as { avatar_url?: string | null }).avatar_url}
+            authorName={(comment as { users?: { display_name?: string | null; username?: string | null } | null }).users?.display_name || comment.author_name}
+            username={(comment as { users?: { username?: string | null } | null }).users?.username}
+            avatarUrl={(comment as { users?: { avatar_url?: string | null } | null }).users?.avatar_url}
             body={comment.body}
             createdAt={comment.created_at}
             isAdminReply={comment.is_admin_reply}
@@ -153,8 +166,9 @@ export function CommentList({ threads }: Props) {
             <CommentBubble
               key={reply.id}
               id={reply.id}
-              authorName={reply.author_name}
-              avatarUrl={(reply as { avatar_url?: string | null }).avatar_url}
+              authorName={(reply as { users?: { display_name?: string | null; username?: string | null } | null }).users?.display_name || reply.author_name}
+              username={(reply as { users?: { username?: string | null } | null }).users?.username}
+              avatarUrl={(reply as { users?: { avatar_url?: string | null } | null }).users?.avatar_url}
               body={reply.body}
               createdAt={reply.created_at}
               isAdminReply={reply.is_admin_reply}

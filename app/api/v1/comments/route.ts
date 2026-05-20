@@ -1,13 +1,24 @@
 import { NextRequest } from "next/server";
-import { createPublicClient } from "@/lib/supabase/server";
+import { auth } from "@/auth";
+import { createPublicClient, createAdminClient } from "@/lib/supabase/server";
 import { logger, generateRequestId, jsonResponse } from "@/lib/logger";
 import { authRateLimit } from "@/lib/ratelimit";
 import { getClientIP, hashIP } from "@/lib/utils";
-import { CreateCommentSchema } from "@/lib/validators";
+import { z } from "zod";
+
+const CreateCommentSchema = z.object({
+  artwork_id: z.string().uuid(),
+  body: z.string().min(5).max(500),
+});
 
 export async function POST(request: NextRequest) {
   const requestId = generateRequestId();
   logger.info({ requestId }, "POST /api/v1/comments received");
+
+  const session = await auth();
+  if (!session?.user?.id) {
+    return jsonResponse(requestId, { error: "Sign in to leave a comment" }, { status: 401 });
+  }
 
   const ip = getClientIP(request) ?? "unknown";
   const ipHash = hashIP(ip);
@@ -29,11 +40,20 @@ export async function POST(request: NextRequest) {
     return jsonResponse(requestId, { error: "Invalid input", details: result.error.issues }, { status: 400 });
   }
 
-  const { artwork_id, name, email, body: commentBody } = result.data;
+  const { artwork_id, body: commentBody } = result.data;
+
+  // Fetch user's username/display_name for author_name
+  const supabaseAdmin = createAdminClient();
+  const { data: userData } = await supabaseAdmin
+    .from("users")
+    .select("username, display_name")
+    .eq("id", session.user.id)
+    .single();
+
+  const authorName = userData?.display_name || userData?.username || "Anonymous";
 
   const supabase = createPublicClient();
 
-  // Verify the artwork exists and belongs to an active or archived contest
   const { data: artwork, error: artworkError } = await supabase
     .from("artworks")
     .select("id, contest_id, contests(status)")
@@ -52,10 +72,10 @@ export async function POST(request: NextRequest) {
     return jsonResponse(requestId, { error: "Comments are not open for this contest yet" }, { status: 400 });
   }
 
-  const { error: insertError } = await supabase.from("comments").insert({
+  const { error: insertError } = await supabaseAdmin.from("comments").insert({
     artwork_id,
-    author_name: name,
-    author_email: email || null,
+    user_id: session.user.id,
+    author_name: authorName,
     body: commentBody,
     ip_hash: ipHash,
     is_approved: false,

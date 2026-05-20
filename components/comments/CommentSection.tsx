@@ -1,7 +1,9 @@
 import { createPublicClient } from "@/lib/supabase/server";
+import { auth } from "@/auth";
 import { Comment, CommentThread, ReactionCounts, ReactionEmoji } from "@/lib/types";
 import { CommentList } from "./CommentList";
 import { CommentForm } from "./CommentForm";
+import Link from "next/link";
 
 interface Props {
   artworkId: string;
@@ -19,11 +21,11 @@ function buildCounts(rows: { emoji: string }[]): ReactionCounts {
 
 export async function CommentSection({ artworkId }: Props) {
   const supabase = createPublicClient();
+  const session = await auth();
 
-  // Fetch comments first, then reactions in parallel with nothing else depending on them
   const { data: commentData, error } = await supabase
     .from("comments")
-    .select("id, artwork_id, parent_id, author_name, body, is_admin_reply, is_approved, created_at")
+    .select("id, artwork_id, parent_id, author_name, body, is_admin_reply, is_approved, created_at, user_id, users(username, display_name, avatar_url)")
     .eq("artwork_id", artworkId)
     .eq("is_approved", true)
     .order("created_at", { ascending: true })
@@ -65,7 +67,6 @@ export async function CommentSection({ artworkId }: Props) {
 
   return (
     <section>
-      {/* Section header */}
       <div style={{ marginBottom: "24px" }}>
         <p
           style={{
@@ -88,23 +89,16 @@ export async function CommentSection({ artworkId }: Props) {
             margin: 0,
           }}
         >
-          {count === 0
-            ? "Comments"
-            : count === 1
-            ? "1 comment"
-            : `${count} comments`}
+          {count === 0 ? "Comments" : count === 1 ? "1 comment" : `${count} comments`}
         </h2>
       </div>
 
-      {/* Thread list */}
       <div style={{ marginBottom: "32px" }}>
         <CommentList threads={threads} />
       </div>
 
-      {/* Divider */}
       <div style={{ height: "1px", background: "rgba(139,92,246,0.12)", marginBottom: "28px" }} />
 
-      {/* Submit form */}
       <div
         style={{
           background: "var(--color-bg-surface)",
@@ -113,17 +107,19 @@ export async function CommentSection({ artworkId }: Props) {
           padding: "24px",
         }}
       >
-        <p
-          style={{
-            fontSize: "0.8125rem",
-            fontWeight: 600,
-            color: "var(--color-text)",
-            marginBottom: "20px",
-          }}
-        >
+        <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "20px" }}>
           Leave a comment
         </p>
-        <CommentForm artworkId={artworkId} />
+        {session?.user ? (
+          <CommentForm artworkId={artworkId} />
+        ) : (
+          <p style={{ fontSize: "0.875rem", color: "var(--color-text-muted)", margin: 0 }}>
+            <Link href="/signin" style={{ color: "var(--color-purple-light)", textDecoration: "none", fontWeight: 600 }}>
+              Sign in
+            </Link>{" "}
+            to leave a comment.
+          </p>
+        )}
       </div>
     </section>
   );

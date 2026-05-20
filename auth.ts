@@ -86,12 +86,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         );
         const { data } = await supabase
           .from("users")
-          .select("id, role")
+          .select("id, role, username")
           .eq("email", user.email)
           .single();
         // Store in custom fields — never overwrite token.sub (NextAuth owns that)
         token.dbId = data?.id ?? user.id;
         token.role = data?.role ?? "user";
+        token.username = data?.username ?? null;
       }
 
       return token;
@@ -101,6 +102,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user) {
         session.user.id = (token.dbId as string) ?? token.sub ?? "";
         session.user.role = (token.role as "user" | "admin") ?? "user";
+        session.user.username = (token.username as string | null) ?? null;
       }
       return session;
     },

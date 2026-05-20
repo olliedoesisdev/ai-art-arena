@@ -13,15 +13,50 @@ export async function getProfileById(
 
   const { data, error } = await supabase
     .from("users")
-    .select("id, display_name, bio, website_url, avatar_url, is_public, joined_at")
+    .select("id, username, display_name, bio, website_url, avatar_url, is_public, joined_at")
     .eq("id", profileId)
     .single();
 
   if (error || !data) return null;
-
   if (!data.is_public && currentUserId !== profileId) return null;
 
   return data as UserProfile;
+}
+
+export async function getProfileByUsername(
+  username: string,
+  currentUserId: string | null
+): Promise<UserProfile | null> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("users")
+    .select("id, username, display_name, bio, website_url, avatar_url, is_public, joined_at")
+    .ilike("username", username)
+    .single();
+
+  if (error || !data) return null;
+  if (!data.is_public && currentUserId !== data.id) return null;
+
+  return data as UserProfile;
+}
+
+export async function getFullProfilePageDataByUsername(
+  username: string,
+  currentUserId: string | null
+): Promise<ProfilePageData | null> {
+  const profile = await getProfileByUsername(username, currentUserId);
+  if (!profile) return null;
+
+  const activityFeed = await getActivityFeed(profile.id);
+
+  return {
+    profile,
+    activityFeed,
+    totalVotes: activityFeed.filter((a) => a.activity_type === "vote").length,
+    totalComments: activityFeed.filter((a) => a.activity_type === "comment").length,
+    isOwnProfile: currentUserId === profile.id,
+  };
 }
 
 export async function getActivityFeed(
