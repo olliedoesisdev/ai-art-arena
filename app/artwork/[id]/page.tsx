@@ -63,7 +63,7 @@ export default async function ArtworkPage({ params }: Props) {
     .from("artworks")
     .select(`
       *,
-      submitter:submitted_by(id, display_name, avatar_url, bio, is_public),
+      submitter:submitted_by(id, username, display_name, avatar_url, bio, is_public),
       contests(id, contest_number, title, status, contest_type, end_date, start_date)
     `)
     .eq("id", id)
@@ -112,6 +112,7 @@ export default async function ArtworkPage({ params }: Props) {
   const contestEnded = new Date(contest.end_date) <= new Date();
   const submitter = (Array.isArray(artwork.submitter) ? artwork.submitter[0] : artwork.submitter) as {
     id: string;
+    username: string | null;
     display_name: string | null;
     avatar_url: string | null;
     bio: string | null;
@@ -337,7 +338,7 @@ export default async function ArtworkPage({ params }: Props) {
                 </div>
                 {submitter.is_public && (
                   <Link
-                    href={`/profile/${submitter.id}`}
+                    href={`/profile/${submitter.username ?? submitter.id}`}
                     style={{
                       fontFamily: "var(--font-dm-mono)",
                       fontSize: "10px",

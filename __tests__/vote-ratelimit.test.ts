@@ -1,61 +1,36 @@
-import { describe, it, expect } from 'vitest'
-import crypto from 'crypto'
+import { describe, it, expect, beforeAll } from 'vitest'
+import { buildVoteRateLimitKey, hashEmail } from '@/lib/ratelimit'
 
-/**
- * Integration tests for the vote rate limiter key-building logic.
- * Tests buildVoteRateLimitKey and hashEmail in isolation —
- * no Redis connection, no network calls.
- */
-
-const TEST_SALT = 'test-salt-32-chars-padded-here!!'
-const CONTEST_ID = '00000000-0000-0000-0000-000000000001'
-const CONTEST_ID_2 = '00000000-0000-0000-0000-000000000002'
-const IP_HASH = 'abcdef1234567890abcdef1234567890'
-
-// Replicate the actual implementations so we test the logic, not import side-effects
-function buildVoteRateLimitKey(
-  email: string | null | undefined,
-  ipHash: string,
-  contestId: string,
-  salt = TEST_SALT
-): string {
-  if (!salt) throw new Error('VOTE_HASH_SALT env var is required')
-  if (email) {
-    const emailHash = crypto
-      .createHash('sha256')
-      .update('email:' + email.toLowerCase().trim() + salt)
-      .digest('hex')
-      .slice(0, 32)
-    return `${emailHash}:${contestId}`
+// Real env required — ratelimit.ts throws if VOTE_HASH_SALT is missing.
+// Set a test value before the module is imported via env stub in vitest.config.ts,
+// or set it here (process.env mutations are visible in the same module scope).
+beforeAll(() => {
+  if (!process.env.VOTE_HASH_SALT) {
+    process.env.VOTE_HASH_SALT = 'test-salt-32-chars-padded-here!!'
   }
-  return `${ipHash}:${contestId}`
-}
+})
 
-function hashEmail(email: string, salt = TEST_SALT): string {
-  if (!salt) throw new Error('VOTE_HASH_SALT env var is required')
-  return crypto
-    .createHash('sha256')
-    .update(email.toLowerCase().trim() + salt)
-    .digest('hex')
-    .slice(0, 32)
-}
+const CONTEST_ID   = '00000000-0000-0000-0000-000000000001'
+const CONTEST_ID_2 = '00000000-0000-0000-0000-000000000002'
+const IP_HASH      = 'abcdef1234567890abcdef1234567890'
 
 describe('buildVoteRateLimitKey', () => {
-  it('returns email-based key when email is provided', () => {
+  it('returns email-based key scoped to contest when email is provided', () => {
     const key = buildVoteRateLimitKey('user@example.com', IP_HASH, CONTEST_ID)
     expect(key).toContain(CONTEST_ID)
     expect(key).not.toContain('user@example.com') // must be hashed
     expect(key).not.toContain(IP_HASH)            // email path skips IP
+    expect(key.startsWith('email:')).toBe(true)
   })
 
-  it('returns ip-based key when email is null', () => {
+  it('returns ip-prefixed key when email is null', () => {
     const key = buildVoteRateLimitKey(null, IP_HASH, CONTEST_ID)
-    expect(key).toBe(`${IP_HASH}:${CONTEST_ID}`)
+    expect(key).toBe(`ip:${IP_HASH}:${CONTEST_ID}`)
   })
 
-  it('returns ip-based key when email is undefined', () => {
+  it('returns ip-prefixed key when email is undefined', () => {
     const key = buildVoteRateLimitKey(undefined, IP_HASH, CONTEST_ID)
-    expect(key).toBe(`${IP_HASH}:${CONTEST_ID}`)
+    expect(key).toBe(`ip:${IP_HASH}:${CONTEST_ID}`)
   })
 
   it('normalises email case before hashing', () => {
@@ -82,14 +57,17 @@ describe('buildVoteRateLimitKey', () => {
     expect(key1).not.toBe(key2)
   })
 
-  it('throws if salt is empty', () => {
-    expect(() => buildVoteRateLimitKey('user@example.com', IP_HASH, CONTEST_ID, '')).toThrow('VOTE_HASH_SALT')
-  })
-
   it('email key is deterministic across calls', () => {
     const key1 = buildVoteRateLimitKey('user@example.com', IP_HASH, CONTEST_ID)
     const key2 = buildVoteRateLimitKey('user@example.com', IP_HASH, CONTEST_ID)
     expect(key1).toBe(key2)
+  })
+
+  it('throws if VOTE_HASH_SALT is missing', () => {
+    const saved = process.env.VOTE_HASH_SALT
+    delete process.env.VOTE_HASH_SALT
+    expect(() => buildVoteRateLimitKey('user@example.com', IP_HASH, CONTEST_ID)).toThrow('VOTE_HASH_SALT')
+    process.env.VOTE_HASH_SALT = saved
   })
 })
 
@@ -115,8 +93,10 @@ describe('hashEmail', () => {
     expect(hashEmail('alice@example.com')).not.toBe(hashEmail('bob@example.com'))
   })
 
-  it('throws if salt is empty', () => {
-    expect(() => hashEmail('user@example.com', '')).toThrow('VOTE_HASH_SALT')
+  it('throws if VOTE_HASH_SALT is missing', () => {
+    const saved = process.env.VOTE_HASH_SALT
+    delete process.env.VOTE_HASH_SALT
+    expect(() => hashEmail('user@example.com')).toThrow('VOTE_HASH_SALT')
+    process.env.VOTE_HASH_SALT = saved
   })
 })
-

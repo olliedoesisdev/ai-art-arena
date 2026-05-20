@@ -255,7 +255,7 @@ export function ArtworkCard({
         {/* Submitter byline */}
         {artwork.submitter && (
           <Link
-            href={`/profile/${artwork.submitter.id}`}
+            href={`/profile/${artwork.submitter.username ?? artwork.submitter.id}`}
             onClick={(e) => e.stopPropagation()}
             className="mb-2 flex items-center gap-1.5 no-underline"
           >

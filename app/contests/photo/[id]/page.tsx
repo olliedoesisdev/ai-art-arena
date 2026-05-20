@@ -67,7 +67,7 @@ export default async function PhotoContestPage({ params }: Props) {
     { data: votesData },
   ] = await Promise.all([
     supabase.from("contests").select("*").eq("id", id).single(),
-    supabase.from("artworks").select("*, submitter:submitted_by(id, display_name, avatar_url)").eq("contest_id", id).order("display_order"),
+    supabase.from("artworks").select("*, submitter:submitted_by(id, username, display_name, avatar_url)").eq("contest_id", id).order("display_order"),
     session?.user?.id
       ? supabase.from("votes").select("artwork_id").eq("contest_id", id).eq("user_id", session.user.id)
       : Promise.resolve({ data: [] as { artwork_id: string }[] }),
