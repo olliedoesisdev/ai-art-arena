@@ -384,6 +384,21 @@ h1, h2 {
   .blog-carousel-grid { grid-template-columns: 1fr 1fr; gap: 64px; align-items: start; }
 }
 
+/* ── Vote ticker marquee ─────────────────────────────────── */
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.vote-ticker-track {
+  display: inline-flex;
+  align-items: center;
+  animation: ticker-scroll 40s linear infinite;
+  will-change: transform;
+}
+.vote-ticker-track:hover {
+  animation-play-state: paused;
+}
+
 /* ── Contest page grid texture ───────────────────────────── */
 .contest-grid-texture {
   position: fixed;

@@ -1,9 +1,14 @@
 import Link from "next/link";
+import Image from "next/image";
 import { auth } from "@/auth";
 import { createPublicClient } from "@/lib/supabase/server";
 import { MobileMenu } from "./MobileMenu";
 import { HeaderAuth } from "./HeaderAuth";
 import { NavLinks } from "./NavLinks";
+import { existsSync } from "fs";
+import { join } from "path";
+
+const HAS_LOGO = existsSync(join(process.cwd(), "public", "logo-do.svg"));
 
 async function getActiveContest(): Promise<{ id: string; contest_type: string } | null> {
   const supabase = createPublicClient();
@@ -57,20 +62,38 @@ export async function Header() {
           justifyContent: "space-between",
         }}
       >
-        {/* Wordmark */}
+        {/* Wordmark / Logo */}
         <Link
           href="/"
           style={{
-            fontFamily: "var(--font-syne)",
-            fontWeight: 800,
-            fontSize: "1.125rem",
-            color: "var(--color-text)",
-            letterSpacing: "-0.03em",
+            display: "flex",
+            alignItems: "center",
             textDecoration: "none",
             flexShrink: 0,
           }}
         >
-          Directed Output
+          {HAS_LOGO ? (
+            <Image
+              src="/logo-do.svg"
+              alt="Directed Output"
+              width={52}
+              height={36}
+              priority
+              style={{ display: "block" }}
+            />
+          ) : (
+            <span
+              style={{
+                fontFamily: "var(--font-syne)",
+                fontWeight: 800,
+                fontSize: "1.125rem",
+                color: "var(--color-text)",
+                letterSpacing: "-0.03em",
+              }}
+            >
+              Directed Output
+            </span>
+          )}
         </Link>
 
         {/* Desktop nav — hidden below md via .nav-links in globals.css */}

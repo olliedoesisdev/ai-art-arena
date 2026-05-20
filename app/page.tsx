@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { createPublicClient } from "@/lib/supabase/server";
 import { JsonLd } from "@/components/layout/JsonLd";
-import { ArtMosaic } from "@/components/home/ArtMosaic";
+import { VoteTicker } from "@/components/home/VoteTicker";
 import { LastWinner } from "@/components/home/LastWinner";
 import { StatCard } from "@/components/home/StatCard";
 import { StepCard } from "@/components/home/StepCard";
@@ -53,13 +53,6 @@ export default async function HomePage() {
   const { data: statsRows } = await supabase.rpc("get_homepage_stats");
   const stats = statsRows?.[0];
 
-  // Mosaic artworks — latest 6 from any active or archived contest
-  const { data: mosaicArtworks } = await supabase
-    .from("artworks")
-    .select("id, title, image_url")
-    .order("created_at", { ascending: false })
-    .limit(6);
-
   // Last winner — highest-voted artwork from the most recent archived contest
   const { data: lastContestRows } = await supabase
     .from("contests")
@@ -87,17 +80,15 @@ export default async function HomePage() {
     <>
       <JsonLd data={jsonLd} />
 
-      <div className="animate-page" style={{ paddingTop: "0", paddingBottom: "100px" }}>
+      {/* ── Vote ticker — sits between nav and page content ── */}
+      <VoteTicker />
 
-        {/* ── Mosaic ── */}
-        {mosaicArtworks && mosaicArtworks.length > 0 && (
-          <ArtMosaic artworks={mosaicArtworks} />
-        )}
+      <div className="animate-page" style={{ paddingTop: "0", paddingBottom: "100px" }}>
 
         <div className="shell">
 
           {/* ── Hero ── */}
-          <section style={{ marginBottom: "80px" }}>
+          <section style={{ marginBottom: "80px", paddingTop: "60px" }}>
             <p
               style={{
                 fontSize: "11px",
