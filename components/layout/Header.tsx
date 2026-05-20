@@ -5,26 +5,26 @@ import { MobileMenu } from "./MobileMenu";
 import { HeaderAuth } from "./HeaderAuth";
 import { NavLinks } from "./NavLinks";
 
-async function getActiveContestId(): Promise<string | null> {
+async function getActiveContest(): Promise<{ id: string; contest_type: string } | null> {
   const supabase = createPublicClient();
   const { data } = await supabase
     .from("contests")
-    .select("id")
+    .select("id, contest_type")
     .eq("status", "active")
     .order("contest_number", { ascending: false })
     .limit(1)
     .maybeSingle();
-  return data?.id ?? null;
+  return data ?? null;
 }
 
 export async function Header() {
-  const [activeContestId, session] = await Promise.all([
-    getActiveContestId(),
+  const [activeContest, session] = await Promise.all([
+    getActiveContest(),
     auth(),
   ]);
 
-  const contestHref = activeContestId
-    ? `/contests/ai-art/${activeContestId}`
+  const contestHref = activeContest
+    ? `/contests/${activeContest.contest_type === "photo" ? "photo" : "ai-art"}/${activeContest.id}`
     : "/archive";
   const isAdmin = session?.user?.role === "admin";
 
