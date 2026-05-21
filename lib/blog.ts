@@ -1403,7 +1403,7 @@ export const BUILD_LOG_POSTS: BlogPost[] = [
     sections: [
       {
         type: "paragraph",
-        content: "Every link on my profile page was broken. Not visibly broken — no error message, no red text. Just a 404 every time a user clicked their own vote history or a comment they had left. The URL in the browser showed why: /contest/30a12070-ec63-467d-b832-6748a4be90f2. The route that actually existed was /contests/ai-art/30a12070-ec63-467d-b832-6748a4be90f2.",
+        content: "Every link on my profile page was broken. Not visibly broken — no error message, no red text. Just a 404 every time a user clicked their own vote history or a comment they had left. The kind of broken that could have been sitting there for days while I was shipping other things, and I would not have known. The URL in the browser showed why: /contest/30a12070-ec63-467d-b832-6748a4be90f2. The route that actually existed was /contests/ai-art/30a12070-ec63-467d-b832-6748a4be90f2.",
       },
       {
         type: "callout",
@@ -1417,7 +1417,7 @@ export const BUILD_LOG_POSTS: BlogPost[] = [
       },
       {
         type: "paragraph",
-        content: "When I added photo contests alongside AI art contests, the URL structure had to branch. /contest/[id] became /contests/ai-art/[id] and /contests/photo/[id]. That change was correct. What I did not do was audit every piece of downstream code that referenced the old path — the profile activity feed, the vote history component, the comment history component, the vote reminder emails, the share button on artwork cards. Every one of them still had the old path hardcoded. The schema evolved; the references did not.",
+        content: "When I added photo contests alongside AI art contests, the URL structure had to branch. /contest/[id] became /contests/ai-art/[id] and /contests/photo/[id]. That change was correct. What I did not do — and this is embarrassing in retrospect — was audit every piece of downstream code that had the old path baked in. The profile activity feed. The vote history component. The comment history component. The vote reminder emails. The share button on artwork cards. Every one of them still pointing at the old path like nothing had changed. The schema evolved; the references did not.",
       },
       {
         type: "comparison",
@@ -1461,7 +1461,7 @@ href={\`/contests/\${typePath}/\${item.contest_id}\`}`,
       },
       {
         type: "paragraph",
-        content: "The fix itself is trivial. Five characters removed, one variable added. What is not trivial is finding every place this pattern exists across a codebase — profile components, email functions, Inngest background jobs, share buttons — and knowing you have found all of them. That is the part that takes an afternoon.",
+        content: "The fix itself is five characters removed and one variable added. Trivial. The non-trivial part is being confident you have found every place this pattern exists — profile components, email functions, Inngest background jobs, share buttons — without just doing a grep and hoping you got them all. That is the part that chews through an afternoon.",
       },
       {
         type: "heading",
@@ -1470,11 +1470,16 @@ href={\`/contests/\${typePath}/\${item.contest_id}\`}`,
       },
       {
         type: "paragraph",
-        content: "Partway through fixing these links, I said something honest: I have a hard time crafting prompts or even knowing exactly what all the issues involve might be. So would there be, like, a way through the command line interface to extract information about my code that you would be able to then implement the improvements for?",
+        content: "Partway through this, I hit a wall that I think most people in my position hit and do not talk about. I said out loud — and I am paraphrasing only slightly:",
+      },
+      {
+        type: "callout",
+        variant: "info",
+        content: "I have a hard time crafting prompts or even knowing exactly what all the issues involve might be. So would there be, like, a way through the command line interface to extract information about my code that you would be able to then implement the improvements for?",
       },
       {
         type: "paragraph",
-        content: "That is the real shift. Not asking the AI to fix a bug I can describe. Asking for a system that reads the actual code, identifies the problems, and hands me a prioritized list — so I never have to describe a problem I cannot articulate. The answer was to build /audit: a Claude Code skill that scans the live codebase and produces a numbered punch list with file and line citations, no input required.",
+        content: "That question is the actual story of this session. Not the broken links — those were symptoms. The story is what happens when you cannot clearly articulate a problem but you know it exists. The answer I landed on was to stop trying to describe the problem and instead build something that reads the code directly and surfaces it. /audit is a Claude Code skill that scans the live codebase and produces a numbered punch list with file and line citations. No description required. You run it, it tells you what is wrong.",
       },
       {
         type: "heading",
@@ -1483,7 +1488,7 @@ href={\`/contests/\${typePath}/\${item.contest_id}\`}`,
       },
       {
         type: "paragraph",
-        content: "The first draft of /audit checked for things that were already broken — missing routes, hardcoded hex values, console.log in API routes. Useful. But I pushed back: is everything in this dynamic? The skill had hardcoded CLAUDE.md section numbers that would drift if the file was ever reorganized. Fixed. Then I pushed back again: does this account for things we have not built yet? That question produced Scan 2.",
+        content: "The first draft of /audit checked for things that were already broken — missing routes, hardcoded hex values, console.log in API routes. Useful, but not enough. I pushed back on it: is everything in this dynamic? It turned out the skill itself had hardcoded CLAUDE.md section numbers that would silently drift if the file was ever reorganized. Fixed. Then I pushed again: does this catch things we have not built yet, or only things that are already wrong? That question produced Scan 2.",
       },
       {
         type: "callout",
@@ -1494,6 +1499,10 @@ href={\`/contests/\${typePath}/\${item.contest_id}\`}`,
         type: "heading",
         level: 2,
         content: "Scan 2: what it catches before things break",
+      },
+      {
+        type: "paragraph",
+        content: "Here is the exact spec Scan 2 runs against the live codebase:",
       },
       {
         type: "code",
@@ -1518,7 +1527,7 @@ D. Components that link to a contest but lack contest_type in props
       },
       {
         type: "paragraph",
-        content: "These are not hypothetical patterns. They are the exact patterns that caused every broken link fixed in this session. The difference is that Scan 2 catches them the moment they are written — not weeks later when a user clicks a broken link.",
+        content: "These are not hypothetical. They are exactly the patterns that caused every broken link in this session. The difference with Scan 2 is timing: it catches them when the code is written, not when a user eventually clicks something and gets a 404.",
       },
       {
         type: "metric-grid",
@@ -1530,13 +1539,17 @@ D. Components that link to a contest but lack contest_type in props
         ],
       },
       {
+        type: "paragraph",
+        content: "Ten sources. Fourteen files. One root cause.",
+      },
+      {
         type: "heading",
         level: 2,
         content: "URL structure is a contract — design it before writing the first route",
       },
       {
         type: "paragraph",
-        content: "The real lesson from this session is not about URL construction. It is about when to think about extensibility. /contest/[id] was the natural first choice. It was also wrong by the time photo contests were added, and every piece of downstream code paid the price. /contests/[type]/[id] handles every future contest type without changing a single URL. The time to make that decision is before the first route is written, not after the tenth broken link.",
+        content: "I am not going to pretend the lesson here is subtle. /contest/[id] was the obvious first choice and it was wrong by the time photo contests existed. The new structure — /contests/[type]/[id] — handles every future contest type without touching a URL. The time to make that call is before the first route is written, not after you have spent an afternoon tracing 404s back to a decision you made three months ago.",
       },
       {
         type: "table",
@@ -1551,15 +1564,15 @@ D. Components that link to a contest but lack contest_type in props
       {
         type: "heading",
         level: 2,
-        content: "The difference between a coder and a developer is the question asked after the bug is fixed",
+        content: "I had been fixing symptoms for an afternoon",
       },
       {
         type: "paragraph",
-        content: "A coder fixes the broken links and moves on. A developer fixes the broken links and then asks: why did this happen, what is the class of bug, and how do I make sure it cannot happen again? Directed Output made the second question answerable. Not by writing better code faster — by removing enough execution friction that there was room to think past the immediate fix and into the system that prevents it.",
+        content: "At some point in this session I stopped fixing links and started asking why there were so many of them. That question has a short answer: I had been treating a structural problem as a collection of individual bugs. Each fix felt complete because the link worked again. None of them addressed why the link was wrong in the first place. The root cause was one route change that propagated silently through a dozen references I did not know to check.",
       },
       {
         type: "paragraph",
-        content: "Run /audit. It reads the live code, identifies what is broken today and what will break tomorrow, and hands back a numbered list. You decide what to fix. The thinking is still yours — the diagnostic is not something you have to carry in your head anymore.",
+        content: "When I stopped asking what is broken and started asking why does this keep happening, the answer was one sentence. That is the difference between an afternoon of patches and a system that cannot produce this bug again. /audit is what makes that question answerable without having to hold the entire codebase in your head first.",
       },
     ],
   },
