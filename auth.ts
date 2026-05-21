@@ -76,12 +76,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return true;
     },
 
-    async jwt({ token, user }) {
-      // On first sign-in `user` is populated — fetch DB row by email to get
-      // the correct Supabase UUID and role for both GitHub and Credentials.
-      // Also re-fetch when username is still null so the onboarding redirect
-      // clears after the user sets their handle without requiring a full re-login.
-      if (user?.email || (token.dbId && token.username === null)) {
+    async jwt({ token, user, trigger }) {
+      // Re-fetch from DB on first sign-in (user populated), when username is
+      // still null (onboarding not yet complete), or on explicit session update
+      // triggered after the user sets their handle on /onboarding/username.
+      if (user?.email || trigger === "update" || (token.dbId && token.username === null)) {
         const supabase = createAdminClient(
           process.env.NEXT_PUBLIC_SUPABASE_URL!,
           process.env.SUPABASE_SERVICE_ROLE_KEY!

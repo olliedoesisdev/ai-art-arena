@@ -1,13 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 
 const VALID = /^[a-zA-Z0-9_-]{3,30}$/;
 
 export default function ChooseUsernamePage() {
-  const router = useRouter();
   const { update } = useSession();
   const [username, setUsername] = useState("");
   const [status, setStatus] = useState<"idle" | "checking" | "submitting" | "error">("idle");
@@ -28,10 +26,11 @@ export default function ChooseUsernamePage() {
     });
 
     if (res.ok) {
-      // Force NextAuth to re-issue the JWT so the username is reflected in the
-      // session token before the middleware runs the onboarding guard check.
+      // Hard navigate so the middleware gets a fresh JWT with username populated.
+      // router.replace is client-side and the cookie won't update before the
+      // onboarding guard runs, causing an immediate redirect back here.
       await update({ username });
-      router.replace("/");
+      window.location.href = "/";
       return;
     } else {
       const data = (await res.json()) as { error?: string };
