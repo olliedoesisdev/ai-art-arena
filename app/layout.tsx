@@ -8,6 +8,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { NoiseOrbs } from "@/components/layout/NoiseOrbs";
 import { Providers } from "@/components/layout/Providers";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 const syne = Syne({
@@ -71,6 +72,7 @@ export default async function RootLayout({
           <Header />
           <main style={{ position: "relative", zIndex: 1 }}>{children}</main>
           <Footer />
+          <Analytics />
           <Toaster
             position="top-right"
             richColors
