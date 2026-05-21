@@ -28,9 +28,16 @@ const dmMono = DM_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   authors: [{ name: "Oliver White" }],
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32" },
+      { url: "/icon.png", sizes: "512x512", type: "image/png" },
+    ],
+  },
   openGraph: {
-    siteName: "AI Art Arena",
+    siteName: "Directed Output",
     locale: "en_US",
+    images: [{ url: "/og-logo.png", width: 1200, height: 630 }],
   },
 };
 
