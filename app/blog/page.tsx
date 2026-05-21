@@ -16,15 +16,15 @@ export const metadata: Metadata = {
     description:
       "Real problems, real solutions. Deep dives into Next.js, PostgreSQL, Supabase, and production engineering.",
     url: `${SITE_URL}/blog`,
-    siteName: "AI Art Arena",
-    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "Oliver White's engineering blog — AI Art Arena" }],
+    siteName: "Directed Output",
+    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "Oliver White's engineering blog — AI Art Arena" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Blog — Oliver White",
     description: "Real problems, real solutions. Deep dives into Next.js, PostgreSQL, Supabase.",
-    images: [`${SITE_URL}/og-image.png`],
+    images: [`${SITE_URL}/og-logo.svg`],
   },
 };
 
@@ -119,7 +119,7 @@ const jsonLd = {
   name: "Oliver White — Engineering Blog",
   description: "Deep dives into Next.js, PostgreSQL, Supabase, rate limiting, authentication, and real production problems solved while building AI Art Arena.",
   url: `${SITE_URL}/blog`,
-  author: { "@type": "Person", name: "Oliver White", url: `${SITE_URL}/about` },
+  author: { "@type": "Person", name: "Oliver White", url: SITE_URL },
   publisher: { "@type": "Organization", name: "AI Art Arena", url: SITE_URL },
   blogPost: ALL_POSTS.map((post) => ({
     "@type": "BlogPosting",
@@ -221,13 +221,12 @@ export default function BlogIndexPage() {
           ))}
         </div>
 
-        {/* Back to about */}
         <div style={{ marginTop: "56px", paddingTop: "32px", borderTop: "1px solid var(--color-border-subtle)" }}>
           <Link
-            href="/about"
+            href="/"
             style={{ fontFamily: "var(--font-dm-mono)", fontSize: "13px", color: "var(--color-purple-light)", textDecoration: "none" }}
           >
-            ← Back to About
+            ← Back to Home
           </Link>
         </div>
       </div>

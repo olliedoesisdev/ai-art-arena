@@ -24,24 +24,35 @@ export const metadata: Metadata = {
       "Vibe coding gets you to version one. Directed Output gets you to something you would actually put your name on.",
     url: SITE_URL,
     siteName: "Directed Output",
-    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "Directed Output" }],
+    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "Directed Output" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Directed Output",
     description: "Vibe coding gets you to version one. Directed Output gets you to something you would actually put your name on.",
-    images: [`${SITE_URL}/og-image.png`],
+    images: [`${SITE_URL}/og-logo.svg`],
   },
 };
 
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: "Directed Output",
-  description: "AI-assisted development done with intention. Building AI Art Arena in public.",
-  url: SITE_URL,
-  author: { "@type": "Person", name: "Oliver White", url: `${SITE_URL}/about` },
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: "Directed Output",
+      description: "AI-assisted development done with intention. Building AI Art Arena in public.",
+      url: SITE_URL,
+      author: { "@type": "Person", name: "Oliver White", url: SITE_URL },
+    },
+    {
+      "@type": "Organization",
+      name: "Directed Output",
+      url: SITE_URL,
+      description: "AI-assisted development methodology and portfolio. Built by Oliver White.",
+      founder: { "@type": "Person", name: "Oliver White" },
+    },
+  ],
 };
 
 // ─── Page ─────────────────────────────────────────────────────────────────────

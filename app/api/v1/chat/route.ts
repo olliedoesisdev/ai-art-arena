@@ -68,7 +68,6 @@ AI Art Arena is a portfolio project by Oliver White demonstrating what AI-assist
 - **Contest** — [/archive](/archive) — the live voting page (find the active contest in Archive)
 - **Archive** — [/archive](/archive) — all past contests and their results
 - **Leaderboard** — [/leaderboard](/leaderboard) — all-time top-voted artworks across every contest
-- **About** — [/about](/about) — about the project and Oliver White
 - **Blog** — [/blog](/blog) — articles about AI art, the build, and creative process
 - **Sign in** — [/signin](/signin) — GitHub OAuth or email/password
 
@@ -80,7 +79,7 @@ ${contestContext}
 - "Can I vote more than once?" — One vote per contest per person. Signing in gives you a personal vote tied to your account rather than your device.
 - "When does voting end?" — See the countdown timer on the [Contest page](/archive).
 - "Where can I see past results?" — The [Archive](/archive) has every previous contest and its winner.
-- "Who made this?" — Oliver White built AI Art Arena as a portfolio project. Read more on the [About page](/about).
+- "Who made this?" — Oliver White built AI Art Arena. Follow the build at [the blog](/blog).
 - "Can I submit my art?" — Yes! Apply via the [Join as Artist](/join?track=artist) page.
 
 ## Rules

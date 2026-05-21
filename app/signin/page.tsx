@@ -13,15 +13,15 @@ export const metadata: Metadata = {
     title: "Sign In — AI Art Arena",
     description: "Sign in or create a free account to vote on AI-generated artwork.",
     url: `${SITE_URL}/signin`,
-    siteName: "AI Art Arena",
-    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "AI Art Arena — sign in" }],
+    siteName: "Directed Output",
+    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "AI Art Arena — sign in" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Sign In — AI Art Arena",
     description: "Sign in or create a free account to vote on AI-generated artwork.",
-    images: [`${SITE_URL}/og-image.png`],
+    images: [`${SITE_URL}/og-logo.svg`],
   },
 };
 
@@ -87,10 +87,7 @@ export default async function SignInPage({
             Vote on AI-generated artwork
           </p>
           <p style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-            Built by{" "}
-            <a href="/about" style={{ color: "var(--color-purple-light)", textDecoration: "none" }}>
-              Oliver White
-            </a>
+            Built by Oliver White
           </p>
         </div>
 

@@ -27,12 +27,6 @@ test.describe('Navigation', () => {
     await expect(page.locator('body')).not.toContainText('500')
   })
 
-  test('/about loads without error', async ({ page }) => {
-    await page.goto('/about')
-    await expect(page).not.toHaveURL(/error/)
-    await expect(page.locator('body')).not.toContainText('500')
-  })
-
   test('/join loads without error', async ({ page }) => {
     await page.goto('/join')
     await expect(page).not.toHaveURL(/error/)

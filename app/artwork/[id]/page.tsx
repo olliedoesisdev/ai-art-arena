@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title,
       description,
       url: `${SITE_URL}/artwork/${id}`,
-      siteName: "AI Art Arena",
+      siteName: "Directed Output",
       images: [{ url: artwork.image_url, width: 1200, height: 1200, alt: artwork.title }],
       type: "website",
     },

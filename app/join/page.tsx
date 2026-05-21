@@ -15,15 +15,15 @@ export const metadata: Metadata = {
     description:
       "Submit your AI-generated artwork for consideration in the weekly voting contest. Four steps. One submission.",
     url: `${SITE_URL}/join`,
-    siteName: "AI Art Arena",
-    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "Join AI Art Arena — apply as an artist or subscribe" }],
+    siteName: "Directed Output",
+    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "Join AI Art Arena — apply as an artist or subscribe" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Join AI Art Arena — Apply as an Artist",
     description: "Submit your AI-generated artwork for the daily contest. Four steps. One submission.",
-    images: [`${SITE_URL}/og-image.png`],
+    images: [`${SITE_URL}/og-logo.svg`],
   },
 };
 

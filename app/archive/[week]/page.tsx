@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const ogImage = contest?.id
     ? `${SITE_URL}/api/og/contest/${contest.id}`
-    : `${SITE_URL}/og-image.png`;
+    : `${SITE_URL}/og-logo.svg`;
 
   return {
     title,
@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title,
       description,
       url: `${SITE_URL}/archive/${week}`,
-      siteName: "AI Art Arena",
+      siteName: "Directed Output",
       images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
       type: "website",
     },
@@ -357,7 +357,7 @@ export default async function ArchiveWeekPage({ params }: Props) {
 
         {/* Attribution */}
         <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "11px", color: "var(--color-text-muted)", margin: "40px 0 0", letterSpacing: "0.04em" }}>
-          Built by <a href="/about" style={{ color: "var(--color-purple-light)", textDecoration: "none" }}>Oliver White</a>
+          Built by Oliver White
         </p>
 
         {/* Per-artwork comment sections */}

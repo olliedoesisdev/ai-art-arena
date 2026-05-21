@@ -16,15 +16,15 @@ export const metadata: Metadata = {
     title: "Photo Archive — AI Art Arena",
     description: "Browse past photo voting contests and their winning photographs.",
     url: `${SITE_URL}/contests/photo/archive`,
-    siteName: "AI Art Arena",
-    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "AI Art Arena photo archive" }],
+    siteName: "Directed Output",
+    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "AI Art Arena photo archive" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Photo Archive — AI Art Arena",
     description: "Browse past photo voting contests and their winning photographs.",
-    images: [`${SITE_URL}/og-image.png`],
+    images: [`${SITE_URL}/og-logo.svg`],
   },
 };
 

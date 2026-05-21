@@ -4,7 +4,7 @@ import { LeaderboardList } from "@/components/leaderboard/LeaderboardList";
 import { LeaderboardFeatured } from "@/components/leaderboard/LeaderboardFeatured";
 import { JsonLd } from "@/components/layout/JsonLd";
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export const metadata = {
   title: "Leaderboard — AI Art Arena",
@@ -14,15 +14,15 @@ export const metadata = {
     title: "Leaderboard — AI Art Arena",
     description: "All-time highest-voted artworks across every AI Art Arena contest.",
     url: `${SITE_URL}/leaderboard`,
-    siteName: "AI Art Arena",
-    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "AI Art Arena all-time leaderboard" }],
+    siteName: "Directed Output",
+    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "AI Art Arena all-time leaderboard" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Leaderboard — AI Art Arena",
     description: "All-time highest-voted artworks across every AI Art Arena contest.",
-    images: [`${SITE_URL}/og-image.png`],
+    images: [`${SITE_URL}/og-logo.svg`],
   },
 };
 
@@ -129,7 +129,7 @@ export default async function LeaderboardPage() {
             <h2 style={{ fontFamily: "var(--font-syne)", fontWeight: 700, fontSize: "1.125rem", color: "var(--color-text)", margin: 0 }}>
               Photography
             </h2>
-            <span style={{ fontFamily: "var(--font-dm-mono)", fontSize: "10px", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "#f59e0b", background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)", borderRadius: "100px", padding: "3px 10px" }}>
+            <span style={{ fontFamily: "var(--font-dm-mono)", fontSize: "10px", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-status-warning)", background: "var(--color-status-warning-dim)", border: "1px solid rgba(251,191,36,0.2)", borderRadius: "100px", padding: "3px 10px" }}>
               {photoEntries.length} entries
             </span>
           </div>
@@ -146,7 +146,7 @@ export default async function LeaderboardPage() {
         </section>
 
         <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "11px", color: "var(--color-text-muted)", margin: "0", letterSpacing: "0.04em" }}>
-          Built by <a href="/about" style={{ color: "var(--color-purple-light)", textDecoration: "none" }}>Oliver White</a>
+          Built by Oliver White
         </p>
       </div>
     </div>
