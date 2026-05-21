@@ -31,13 +31,14 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "32x32" },
-      { url: "/icon.png", sizes: "512x512", type: "image/png" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icon.svg", sizes: "512x512", type: "image/svg+xml" },
     ],
   },
   openGraph: {
     siteName: "Directed Output",
     locale: "en_US",
-    images: [{ url: "/og-logo.png", width: 1200, height: 630 }],
+    images: [{ url: "/og-logo.svg", width: 1200, height: 630 }],
   },
 };
 
