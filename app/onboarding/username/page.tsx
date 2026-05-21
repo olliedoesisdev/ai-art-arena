@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 const VALID = /^[a-zA-Z0-9_-]{3,30}$/;
 
 export default function ChooseUsernamePage() {
   const router = useRouter();
+  const { update } = useSession();
   const [username, setUsername] = useState("");
   const [status, setStatus] = useState<"idle" | "checking" | "submitting" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
@@ -26,8 +28,9 @@ export default function ChooseUsernamePage() {
     });
 
     if (res.ok) {
-      setStatus("idle");
-      router.refresh();
+      // Force NextAuth to re-issue the JWT so the username is reflected in the
+      // session token before the middleware runs the onboarding guard check.
+      await update({ username });
       router.replace("/");
       return;
     } else {

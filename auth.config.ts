@@ -16,6 +16,7 @@ export const authConfig = {
     session({ session, token }) {
       if (session.user) {
         session.user.role = (token.role as "user" | "admin") ?? "user";
+        session.user.username = (token.username as string | null) ?? null;
       }
       return session;
     },
