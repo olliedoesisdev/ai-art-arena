@@ -74,7 +74,8 @@ export default async function HomePage() {
 
   const winner = winnerRows?.[0];
 
-  const recentPosts = BUILD_LOG_POSTS.slice(0, 3);
+  const featuredPosts = BUILD_LOG_POSTS.filter((p) => p.featured);
+  const recentPosts = featuredPosts.length > 0 ? featuredPosts : BUILD_LOG_POSTS.slice(0, 3);
 
   return (
     <>

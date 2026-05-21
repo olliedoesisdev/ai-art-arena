@@ -164,13 +164,14 @@ export default function BlogIndexPage() {
                 className="blog-post-row"
                 style={{
                   padding: "28px 32px",
-                  background: "var(--color-bg-surface)",
-                  border: "1px solid var(--color-border-subtle)",
+                  background: post.featured ? "var(--color-bg-surface2)" : "var(--color-bg-surface)",
+                  border: post.featured ? "1px solid rgba(251,191,36,0.25)" : "1px solid var(--color-border-subtle)",
                   borderRadius: i === 0 ? "14px 14px 4px 4px" : i === sorted.length - 1 ? "4px 4px 14px 14px" : "4px",
                   display: "flex",
                   alignItems: "flex-start",
                   gap: "24px",
                   flexWrap: "wrap",
+                  position: "relative",
                 }}
               >
                 {/* Number */}
@@ -180,10 +181,25 @@ export default function BlogIndexPage() {
 
                 {/* Content */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px", alignItems: "center" }}>
+                    {post.featured && (
+                      <span style={{
+                        fontFamily: "var(--font-dm-mono)",
+                        fontSize: "9px",
+                        fontWeight: 700,
+                        letterSpacing: "0.14em",
+                        textTransform: "uppercase",
+                        color: "var(--color-status-warning)",
+                        background: "var(--color-status-warning-dim)",
+                        padding: "3px 8px",
+                        borderRadius: "100px",
+                      }}>
+                        Featured
+                      </span>
+                    )}
                     {post.tags.slice(0, 3).map((t) => <TagChip key={t} tag={t} />)}
                   </div>
-                  <h2 style={{ fontFamily: "var(--font-syne)", fontSize: "1.0625rem", fontWeight: 700, color: "var(--color-text)", margin: "0 0 8px", lineHeight: 1.3, letterSpacing: "-0.01em" }}>
+                  <h2 style={{ fontFamily: "var(--font-syne)", fontSize: post.featured ? "1.1875rem" : "1.0625rem", fontWeight: 700, color: "var(--color-text)", margin: "0 0 8px", lineHeight: 1.3, letterSpacing: "-0.01em" }}>
                     {post.title}
                   </h2>
                   <p style={{ fontSize: "0.875rem", color: "var(--color-text-muted)", margin: 0, lineHeight: 1.6, maxWidth: "640px" }}>

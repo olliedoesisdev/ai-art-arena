@@ -19,6 +19,7 @@
     "@types/bcryptjs": "^3.0.0",
     "@upstash/ratelimit": "^2.0.7",
     "@upstash/redis": "^1.35.7",
+    "@vercel/analytics": "^2.0.1",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "inngest": "^4.2.4",

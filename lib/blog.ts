@@ -5,6 +5,7 @@ export interface BlogPost {
   publishedAt: string;
   readingTime: number; // minutes
   tags: string[];
+  featured?: true;
   sections: BlogSection[];
 }
 
@@ -1391,6 +1392,178 @@ const nextConfig: NextConfig = {
 // ─── Directed Output build log posts ─────────────────────────────────────────
 
 export const BUILD_LOG_POSTS: BlogPost[] = [
+  {
+    slug: "the-day-i-stopped-fixing-bugs-and-started-fixing-systems",
+    title: "The day I stopped fixing bugs and started fixing systems",
+    excerpt: "Every link on my profile page was broken. After an afternoon of chasing URLs, I understood why — and instead of patching the links, I built a tool that makes this class of bug impossible to miss. That is the difference.",
+    publishedAt: "2026-05-21",
+    readingTime: 7,
+    featured: true,
+    tags: ["Next.js", "TypeScript", "Architecture"],
+    sections: [
+      {
+        type: "paragraph",
+        content: "Every link on my profile page was broken. Not visibly broken — no error message, no red text. Just a 404 every time a user clicked their own vote history or a comment they had left. The URL in the browser showed why: /contest/30a12070-ec63-467d-b832-6748a4be90f2. The route that actually existed was /contests/ai-art/30a12070-ec63-467d-b832-6748a4be90f2.",
+      },
+      {
+        type: "callout",
+        variant: "info",
+        content: "This is part of the Directed Output build log. The full methodology lives at /process.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The root cause was not the links — it was the moment the routes branched",
+      },
+      {
+        type: "paragraph",
+        content: "When I added photo contests alongside AI art contests, the URL structure had to branch. /contest/[id] became /contests/ai-art/[id] and /contests/photo/[id]. That change was correct. What I did not do was audit every piece of downstream code that referenced the old path — the profile activity feed, the vote history component, the comment history component, the vote reminder emails, the share button on artwork cards. Every one of them still had the old path hardcoded. The schema evolved; the references did not.",
+      },
+      {
+        type: "comparison",
+        left: {
+          label: "What existed after the change",
+          items: [
+            "/contests/ai-art/[id] — new route",
+            "/contests/photo/[id] — new route",
+            "Artwork cards: /contests/ai-art/[id] hardcoded",
+            "Profile page links: /contest/[id] — old path",
+            "Vote reminder emails: /contest/[id] — old path",
+            "Share buttons: /contest/[id] — old path",
+          ],
+        },
+        right: {
+          label: "What it should have been",
+          items: [
+            "/contests/ai-art/[id] — new route",
+            "/contests/photo/[id] — new route",
+            "Artwork cards: derived from contest_type",
+            "Profile page links: derived from contest_type",
+            "Vote reminder emails: derived from contest_type",
+            "Share buttons: derived from contest_type",
+          ],
+        },
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "What the broken pattern looked like — and what replaced it",
+      },
+      {
+        type: "code",
+        language: "typescript",
+        content: `// Before — hardcoded type segment, wrong for half your contests
+href={\`/contest/\${item.contest_id}\`}
+
+// After — derived from the actual data
+const typePath = item.contest_type === "photo" ? "photo" : "ai-art";
+href={\`/contests/\${typePath}/\${item.contest_id}\`}`,
+      },
+      {
+        type: "paragraph",
+        content: "The fix itself is trivial. Five characters removed, one variable added. What is not trivial is finding every place this pattern exists across a codebase — profile components, email functions, Inngest background jobs, share buttons — and knowing you have found all of them. That is the part that takes an afternoon.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "I could not describe the problem — so I built something that could",
+      },
+      {
+        type: "paragraph",
+        content: "Partway through fixing these links, I said something honest: I have a hard time crafting prompts or even knowing exactly what all the issues involve might be. So would there be, like, a way through the command line interface to extract information about my code that you would be able to then implement the improvements for?",
+      },
+      {
+        type: "paragraph",
+        content: "That is the real shift. Not asking the AI to fix a bug I can describe. Asking for a system that reads the actual code, identifies the problems, and hands me a prioritized list — so I never have to describe a problem I cannot articulate. The answer was to build /audit: a Claude Code skill that scans the live codebase and produces a numbered punch list with file and line citations, no input required.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The first version of /audit was not forward-aware enough",
+      },
+      {
+        type: "paragraph",
+        content: "The first draft of /audit checked for things that were already broken — missing routes, hardcoded hex values, console.log in API routes. Useful. But I pushed back: is everything in this dynamic? The skill had hardcoded CLAUDE.md section numbers that would drift if the file was ever reorganized. Fixed. Then I pushed back again: does this account for things we have not built yet? That question produced Scan 2.",
+      },
+      {
+        type: "callout",
+        variant: "tip",
+        content: "Scan 2 is the forward-looking fragility check. It does not look for what is broken today. It looks for patterns that will produce the same class of bug when the codebase grows — a new contest type, a new email trigger, a new component that builds a contest link.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "Scan 2: what it catches before things break",
+      },
+      {
+        type: "code",
+        language: "markdown",
+        content: `## SCAN 2 — URL FRAGILITY (future breakage)
+
+A. Inline contest URL construction without contest_type
+   Any component building /contests/... by hardcoding "ai-art" or "photo"
+   as a string literal rather than deriving it from a contest_type variable.
+
+B. Email functions missing contest_type in their signature
+   Any function in lib/email.ts that constructs a /contests/... URL
+   but does NOT receive contestType as a parameter.
+
+C. Inngest functions building contest URLs without fetching contest_type
+   Any function in inngest/functions/ that builds a contest URL but does
+   not select contest_type from the DB query before constructing it.
+
+D. Components that link to a contest but lack contest_type in props
+   Any component that receives contest_id as a prop and builds a
+   /contests/... link, but does NOT also receive contest_type as a prop.`,
+      },
+      {
+        type: "paragraph",
+        content: "These are not hypothetical patterns. They are the exact patterns that caused every broken link fixed in this session. The difference is that Scan 2 catches them the moment they are written — not weeks later when a user clicks a broken link.",
+      },
+      {
+        type: "metric-grid",
+        items: [
+          { label: "Broken link sources", value: "10+", sub: "found and fixed" },
+          { label: "DB migrations", value: "1", sub: "user_activity_feed view rebuilt" },
+          { label: "Files changed", value: "14", sub: "components, emails, Inngest" },
+          { label: "Audit scans built", value: "8", sub: "including 1 forward-looking" },
+        ],
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "URL structure is a contract — design it before writing the first route",
+      },
+      {
+        type: "paragraph",
+        content: "The real lesson from this session is not about URL construction. It is about when to think about extensibility. /contest/[id] was the natural first choice. It was also wrong by the time photo contests were added, and every piece of downstream code paid the price. /contests/[type]/[id] handles every future contest type without changing a single URL. The time to make that decision is before the first route is written, not after the tenth broken link.",
+      },
+      {
+        type: "table",
+        headers: ["Decision point", "Action", "Consequence"],
+        rows: [
+          ["Before first route", "Design /contests/[type]/[id]", "All downstream code is correct by default"],
+          ["At photo contest launch", "Rename /contest/ to /contests/ai-art/", "10+ downstream references break silently"],
+          ["After broken links found", "Fix each reference individually", "Works today, will break again for the next type"],
+          ["After /audit Scan 2 built", "Catch the pattern at the source", "New contest types cannot introduce this bug"],
+        ],
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The difference between a coder and a developer is the question asked after the bug is fixed",
+      },
+      {
+        type: "paragraph",
+        content: "A coder fixes the broken links and moves on. A developer fixes the broken links and then asks: why did this happen, what is the class of bug, and how do I make sure it cannot happen again? Directed Output made the second question answerable. Not by writing better code faster — by removing enough execution friction that there was room to think past the immediate fix and into the system that prevents it.",
+      },
+      {
+        type: "paragraph",
+        content: "Run /audit. It reads the live code, identifies what is broken today and what will break tomorrow, and hands back a numbered list. You decide what to fix. The thinking is still yours — the diagnostic is not something you have to carry in your head anymore.",
+      },
+    ],
+  },
+
   {
     slug: "supabase-rpc-replace-multiple-queries",
     title: "Why I replaced 5 database queries with one atomic Supabase function",

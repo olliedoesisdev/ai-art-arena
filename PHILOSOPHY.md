@@ -1,6 +1,6 @@
 # PHILOSOPHY.md — Directed Output
 # Read this alongside CLAUDE.md. It governs tone, copy, and how this project is positioned.
-# Last updated: 2026-05-14
+# Last updated: 2026-05-20
 
 ---
 
@@ -9,6 +9,11 @@
 This project is built on a principle called **Directed Output**.
 
 AI is a tool. Oliver is the director. Every output is reviewed, every decision is his, nothing ships without his approval. There is no partnership, no collaboration, no "we." He gives the brief, evaluates the result, takes what works, discards what doesn't, and asks for something new if needed.
+
+**The core positioning line:**
+> "I built a system where my judgment is the only scarce input, and everything else scales."
+
+This is the consulting pitch, the homepage headline candidate, and the sentence that separates Directed Output from "I use AI to go fast." It reframes AI from a capability to a system design problem — businesses don't just want someone who knows AI tools, they want someone who can design the system where human judgment is the leverage point.
 
 This is not a novel idea. It is the same pattern repeated across every productivity shift in history:
 
