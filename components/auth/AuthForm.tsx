@@ -73,9 +73,10 @@ export function AuthForm({ callbackUrl, defaultTab }: AuthFormProps) {
       setError("Invalid email or password");
       setLoading(false);
     } else {
-      // Use window.location for a hard navigation so the server re-evaluates
-      // the session cookie and performs the role-based redirect server-side
-      window.location.href = "/signin";
+      // Hard navigate so the server re-evaluates the session cookie and the
+      // signin page performs the role-based redirect. Pass callbackUrl so it
+      // is not dropped when the user arrived from a protected page.
+      window.location.href = `/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`;
     }
   }
 
@@ -110,7 +111,7 @@ export function AuthForm({ callbackUrl, defaultTab }: AuthFormProps) {
       setTab("signin");
       setLoading(false);
     } else {
-      window.location.href = "/signin";
+      window.location.href = `/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`;
     }
   }
 
