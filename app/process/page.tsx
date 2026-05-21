@@ -260,6 +260,52 @@ export default function ProcessPage() {
             </p>
           </section>
 
+          {/* See it in practice */}
+          <section style={{ marginBottom: "72px" }}>
+            <h2
+              style={{
+                fontFamily: "var(--font-syne)",
+                fontSize: "1.375rem",
+                fontWeight: 800,
+                letterSpacing: "-0.02em",
+                color: "var(--color-text)",
+                margin: "0 0 16px",
+              }}
+            >
+              See it in practice
+            </h2>
+            <p style={{ fontSize: "1.0625rem", color: "var(--color-text-muted)", lineHeight: 1.7, margin: "0 0 24px" }}>
+              The build log documents every session where the refinement loop produced something worth keeping. This one is a good place to start.
+            </p>
+            <Link
+              href="/blog/the-day-i-stopped-fixing-bugs-and-started-fixing-systems"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
+                padding: "24px 28px",
+                background: "var(--color-bg-surface)",
+                border: "1px solid rgba(139,92,246,0.25)",
+                borderRadius: "14px",
+                textDecoration: "none",
+                maxWidth: "680px",
+              }}
+            >
+              <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "10px", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-purple-light)", margin: 0 }}>
+                Featured — Build log
+              </p>
+              <p style={{ fontFamily: "var(--font-syne)", fontSize: "1.125rem", fontWeight: 800, color: "var(--color-text)", margin: 0, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+                The day I stopped fixing bugs and started fixing systems
+              </p>
+              <p style={{ fontSize: "0.9375rem", color: "var(--color-text-muted)", margin: 0, lineHeight: 1.6 }}>
+                Ten broken links. One root cause. And a tool built mid-session because I could not articulate the problem well enough to fix it any other way.
+              </p>
+              <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "12px", color: "var(--color-purple-light)", margin: 0 }}>
+                Read the post →
+              </p>
+            </Link>
+          </section>
+
           {/* CTA */}
           <section
             style={{

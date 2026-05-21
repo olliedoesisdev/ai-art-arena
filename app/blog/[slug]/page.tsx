@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
-import { getPostBySlug, getAllSlugs, BlogSection } from "@/lib/blog";
+import { getPostBySlug, getAllSlugs, getRelatedPosts, BlogSection } from "@/lib/blog";
 import { JsonLd } from "@/components/layout/JsonLd";
 
 export const revalidate = 3600;
@@ -207,6 +207,7 @@ export default async function BlogPostPage({ params }: Props) {
   const { slug } = await params;
   const post = getPostBySlug(slug);
   if (!post) notFound();
+  const related = getRelatedPosts(slug);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -268,6 +269,38 @@ export default async function BlogPostPage({ params }: Props) {
             <div>
               {post.sections.map((section, i) => renderSection(section, i))}
             </div>
+
+            {/* Related posts */}
+            {related.length > 0 && (
+              <div style={{ marginTop: "64px", paddingTop: "40px", borderTop: "1px solid var(--color-border-subtle)" }}>
+                <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "11px", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-purple-light)", margin: "0 0 20px" }}>
+                  From the build log
+                </p>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "12px" }}>
+                  {related.map((r) => (
+                    <Link
+                      key={r.slug}
+                      href={`/blog/${r.slug}`}
+                      style={{ display: "block", padding: "20px", background: "var(--color-bg-surface)", border: "1px solid var(--color-border-subtle)", borderRadius: "14px", textDecoration: "none", transition: "border-color 0.2s" }}
+                    >
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" }}>
+                        {r.tags.slice(0, 2).map((tag) => (
+                          <span key={tag} style={{ fontFamily: "var(--font-dm-mono)", fontSize: "9px", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: TAG_TEXT[tag] ?? "#a78bfa", background: `${TAG_TEXT[tag] ?? "#8b5cf6"}15`, padding: "2px 7px", borderRadius: "100px" }}>
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                      <p style={{ fontFamily: "var(--font-syne)", fontSize: "1rem", fontWeight: 700, color: "var(--color-text)", margin: "0 0 8px", lineHeight: 1.3, letterSpacing: "-0.01em" }}>
+                        {r.title}
+                      </p>
+                      <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "12px", color: "var(--color-purple-light)", margin: 0 }}>
+                        Read →
+                      </p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Footer */}
             <div style={{ marginTop: "56px", paddingTop: "32px", borderTop: "1px solid var(--color-border-subtle)", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "16px" }}>

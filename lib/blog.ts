@@ -2242,3 +2242,9 @@ export function getPostBySlug(slug: string): BlogPost | undefined {
 export function getAllSlugs(): string[] {
   return ALL_POSTS.map((p) => p.slug);
 }
+
+export function getRelatedPosts(slug: string, limit = 2): BlogPost[] {
+  const isBuildLog = BUILD_LOG_POSTS.some((p) => p.slug === slug);
+  const pool = isBuildLog ? BUILD_LOG_POSTS : BLOG_POSTS;
+  return pool.filter((p) => p.slug !== slug).slice(0, limit);
+}
