@@ -31,8 +31,9 @@ function useRelativeTime(dateStr: string): string {
 
 function VoteCard({ vote }: { vote: VoteHistoryItem }) {
   const timeLabel = useRelativeTime(vote.voted_at);
+  const contestPath = vote.contest_type === "photo" ? "photo" : "ai-art";
   const href = vote.contest_status === "active"
-    ? `/contest/${vote.contest_id}`
+    ? `/contests/${contestPath}/${vote.contest_id}`
     : `/archive/${vote.contest_number}`;
 
   return (

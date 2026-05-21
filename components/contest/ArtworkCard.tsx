@@ -15,6 +15,7 @@ const MAX_VOTES_PER_ARTWORK = 50;
 interface ArtworkCardProps {
   artwork: Artwork;
   contestId: string;
+  contestType: "ai_art" | "photo";
   index: number;
   isLeading: boolean;
   userVotesOnArtwork: number;
@@ -80,6 +81,7 @@ const ACCENT_DIM = [
 export function ArtworkCard({
   artwork,
   contestId,
+  contestType,
   index,
   isLeading,
   userVotesOnArtwork,
@@ -168,7 +170,8 @@ export function ArtworkCard({
   }
 
   async function handleShare() {
-    const url = `${window.location.origin}/contest/${contestId}`;
+    const typePath = contestType === "photo" ? "photo" : "ai-art";
+    const url = `${window.location.origin}/contests/${typePath}/${contestId}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);

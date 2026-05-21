@@ -67,14 +67,16 @@ interface CommentNotificationData {
   artworkTitle: string;
   contestNumber: number;
   contestId: string;
+  contestType: string;
 }
 
 export async function sendCommentNotification(data: CommentNotificationData): Promise<void> {
   const resend = new Resend(process.env.RESEND_API_KEY);
 
-  const { commenterName, commenterEmail, commentBody, artworkTitle, contestNumber, contestId } = data;
+  const { commenterName, commenterEmail, commentBody, artworkTitle, contestNumber, contestId, contestType } = data;
 
-  const pageUrl = `${SITE_URL}/contest/${contestId}`;
+  const contestPath = contestType === "photo" ? "photo" : "ai-art";
+  const pageUrl = `${SITE_URL}/contests/${contestPath}/${contestId}`;
   const adminEmail = process.env.ADMIN_EMAIL;
   if (!adminEmail) throw new Error("ADMIN_EMAIL not set");
 

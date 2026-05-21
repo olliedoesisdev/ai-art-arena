@@ -16,7 +16,7 @@ export default async function ManageArtworksPage() {
   const supabase = createAdminClient();
   const { data: artworks } = await supabase
     .from("artworks")
-    .select("id, title, prompt, image_url, vote_count, created_at, contests(id, contest_number, status)")
+    .select("id, title, prompt, image_url, vote_count, created_at, contests(id, contest_number, status, contest_type)")
     .order("created_at", { ascending: false });
 
   return (
@@ -48,7 +48,7 @@ export default async function ManageArtworksPage() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "16px" }}>
           {artworks.map((artwork) => {
             const contestRaw = Array.isArray(artwork.contests) ? artwork.contests[0] : artwork.contests;
-            const contest = contestRaw as { id: string; contest_number: number; status: string } | null;
+            const contest = contestRaw as { id: string; contest_number: number; status: string; contest_type: string } | null;
             return (
               <div key={artwork.id} style={{ background: "var(--color-bg-surface)", border: "1px solid rgba(139,92,246,0.12)", borderRadius: "14px", overflow: "hidden" }}>
                 {/* Clickable image → lightbox */}
@@ -93,7 +93,7 @@ export default async function ManageArtworksPage() {
                     />
                     <DeleteArtworkButton artworkId={artwork.id} artworkTitle={artwork.title} />
                     {contest && (
-                      <Link href={`/contest/${contest.id}`} target="_blank" style={{ fontSize: "0.75rem", color: "var(--color-purple)", textDecoration: "none", marginLeft: "auto" }}>
+                      <Link href={`/contests/${contest.contest_type === "photo" ? "photo" : "ai-art"}/${contest.id}`} target="_blank" style={{ fontSize: "0.75rem", color: "var(--color-purple)", textDecoration: "none", marginLeft: "auto" }}>
                         View →
                       </Link>
                     )}

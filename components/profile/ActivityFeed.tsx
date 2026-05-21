@@ -39,8 +39,9 @@ function dateBucket(dateStr: string): string {
 
 function VoteItem({ item, index }: { item: ActivityFeedItem; index: number }) {
   const timeLabel = useRelativeTime(item.activity_at);
+  const contestPath = item.contest_type === "photo" ? "photo" : "ai-art";
   const href = item.contest_status === "active"
-    ? `/contest/${item.contest_id}`
+    ? `/contests/${contestPath}/${item.contest_id}`
     : `/archive/${item.contest_number}`;
 
   return (
@@ -140,8 +141,9 @@ function VoteItem({ item, index }: { item: ActivityFeedItem; index: number }) {
 function CommentItem({ item, index }: { item: ActivityFeedItem; index: number }) {
   const timeLabel = useRelativeTime(item.activity_at);
   const [expanded, setExpanded] = useState(false);
+  const contestPath = item.contest_type === "photo" ? "photo" : "ai-art";
   const href = item.contest_status === "active"
-    ? `/contest/${item.contest_id}`
+    ? `/contests/${contestPath}/${item.contest_id}`
     : `/archive/${item.contest_number}`;
   const body = item.comment_body ?? "";
   const isLong = body.length > 200;

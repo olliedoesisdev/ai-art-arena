@@ -176,6 +176,7 @@ export default async function PhotoContestPage({ params }: Props) {
                     key={artwork.id}
                     artwork={artwork}
                     contestId={contest.id}
+                    contestType="photo"
                     index={index}
                     isLeading={artwork.vote_count === maxVotes && maxVotes > 0}
                     userVotesOnArtwork={userVotesPerArtwork[artwork.id] ?? 0}

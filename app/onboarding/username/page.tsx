@@ -26,9 +26,10 @@ export default function ChooseUsernamePage() {
     });
 
     if (res.ok) {
-      // Force session refresh so middleware sees the new username
+      setStatus("idle");
       router.refresh();
       router.replace("/");
+      return;
     } else {
       const data = (await res.json()) as { error?: string };
       setErrorMsg(data.error ?? "Something went wrong. Please try again.");

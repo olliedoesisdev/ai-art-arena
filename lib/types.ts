@@ -102,6 +102,7 @@ export interface VoteHistoryItem {
   contest_id: string;
   contest_number: number;
   contest_status: "upcoming" | "active" | "archived";
+  contest_type: ContestType;
 }
 
 export interface CommentHistoryItem {
@@ -113,6 +114,7 @@ export interface CommentHistoryItem {
   contest_id: string;
   contest_number: number;
   contest_status: "upcoming" | "active" | "archived";
+  contest_type: ContestType;
 }
 
 export type ActivityType = "vote" | "comment";
@@ -129,6 +131,7 @@ export interface ActivityFeedItem {
   contest_id: string;
   contest_number: number;
   contest_status: "upcoming" | "active" | "archived";
+  contest_type: ContestType;
   comment_body: string | null;
 }
 

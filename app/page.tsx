@@ -56,7 +56,7 @@ export default async function HomePage() {
   // Last winner — highest-voted artwork from the most recent archived contest
   const { data: lastContestRows } = await supabase
     .from("contests")
-    .select("id, contest_number")
+    .select("id, contest_number, contest_type")
     .eq("status", "archived")
     .order("contest_number", { ascending: false })
     .limit(1);
@@ -548,7 +548,7 @@ export default async function HomePage() {
 
           {/* ── Last winner ── */}
           {winner && lastContest && (
-            <LastWinner artwork={winner} contestNumber={lastContest.contest_number} />
+            <LastWinner artwork={winner} contestNumber={lastContest.contest_number} contestType={lastContest.contest_type ?? "ai_art"} />
           )}
 
         </div>
