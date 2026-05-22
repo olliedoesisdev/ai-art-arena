@@ -78,6 +78,8 @@ const ACCENT_DIM = [
   "var(--color-card-accent-5-dim)",
 ];
 
+const PROMPT_VOTE_KEY = (artworkId: string) => `prompt_vote:${artworkId}`;
+
 export function ArtworkCard({
   artwork,
   contestId,
@@ -91,6 +93,15 @@ export function ArtworkCard({
 }: ArtworkCardProps) {
   const [isVoting, setIsVoting] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [promptVoted, setPromptVoted] = useState(() => {
+    try {
+      return typeof window !== "undefined"
+        ? localStorage.getItem(PROMPT_VOTE_KEY(artwork.id)) === "1"
+        : false;
+    } catch { return false; }
+  });
+  const [promptScore, setPromptScore] = useState(artwork.prompt_score ?? 0);
+  const [isPromptVoting, setIsPromptVoting] = useState(false);
   // Local vote counts for optimistic UI (authenticated users rely on server counts)
   const [localContestVotes, setLocalContestVotes] = useState(() => {
     try {
@@ -178,6 +189,37 @@ export function ArtworkCard({
       setTimeout(() => setCopied(false), 2000);
     } catch {
       toast.error("Could not copy link");
+    }
+  }
+
+  async function handlePromptVote(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (promptVoted || isPromptVoting || contestEnded || !artwork.prompt) return;
+
+    setIsPromptVoting(true);
+    try {
+      const res = await fetch("/api/v1/prompt-vote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ artwork_id: artwork.id }),
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        setPromptVoted(true);
+        setPromptScore(data.prompt_score ?? promptScore + 1);
+        try { localStorage.setItem(PROMPT_VOTE_KEY(artwork.id), "1"); } catch { /* blocked */ }
+        toast.success(`Marked as prompt-accurate`);
+      } else if (res.status === 409) {
+        setPromptVoted(true);
+        try { localStorage.setItem(PROMPT_VOTE_KEY(artwork.id), "1"); } catch { /* blocked */ }
+      } else {
+        toast.error(data.error ?? "Could not record rating");
+      }
+    } catch {
+      toast.error("Network error — try again");
+    } finally {
+      setIsPromptVoting(false);
     }
   }
 
@@ -286,13 +328,50 @@ export function ArtworkCard({
           </Link>
         )}
 
-        {/* Prompt */}
+        {/* Prompt + prompt-vote axis */}
         {artwork.prompt && (
-          <div
-            className="mb-3.5 overflow-hidden font-mono text-[11px] leading-[1.55] text-text-muted"
-            style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}
-          >
-            {artwork.prompt}
+          <div className="mb-3.5">
+            <div
+              className="mb-1.5 overflow-hidden font-mono text-[11px] leading-[1.55] text-text-muted"
+              style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}
+            >
+              {artwork.prompt}
+            </div>
+            {/* Prompt-execution rating — only shown on active contests with a prompt */}
+            {!contestEnded && (
+              <button
+                onClick={handlePromptVote}
+                disabled={promptVoted || isPromptVoting}
+                className="flex items-center gap-1.5 rounded-[5px] px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] transition-[background,border-color,color] duration-150"
+                style={{
+                  background: promptVoted ? "var(--color-status-successDim)" : "var(--color-purple-dim2)",
+                  border: `1px solid ${promptVoted ? "var(--color-status-success)" : "var(--color-border-subtle)"}`,
+                  color: promptVoted ? "var(--color-status-success)" : "var(--color-text-dim)",
+                  cursor: promptVoted ? "default" : isPromptVoting ? "wait" : "pointer",
+                }}
+              >
+                <span style={{ fontSize: "11px", lineHeight: 1 }}>
+                  {promptVoted ? "✓" : "↑"}
+                </span>
+                <span>
+                  {promptVoted
+                    ? `Nailed it · ${promptScore}`
+                    : isPromptVoting
+                    ? "Rating..."
+                    : `Nailed the prompt${promptScore > 0 ? ` · ${promptScore}` : ""}`}
+                </span>
+              </button>
+            )}
+            {/* Archived: show final prompt score if any */}
+            {contestEnded && promptScore > 0 && (
+              <div
+                className="flex items-center gap-1 font-mono text-[10px]"
+                style={{ color: "var(--color-text-dim)" }}
+              >
+                <span>↑</span>
+                <span>{promptScore} rated prompt-accurate</span>
+              </div>
+            )}
           </div>
         )}
 

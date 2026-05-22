@@ -32,6 +32,11 @@ export const UpdateProfileSchema = z.object({
   avatar_url: z.string().url().optional(),
 });
 
+// Prompt-vote validation — one per artwork, no contest_id needed (derived server-side)
+export const PromptVoteSchema = z.object({
+  artwork_id: z.string().uuid("Invalid artwork ID"),
+});
+
 // Comment submission validation
 export const CreateCommentSchema = z.object({
   artwork_id: z.string().uuid("Invalid artwork ID"),

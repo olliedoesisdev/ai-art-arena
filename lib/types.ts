@@ -42,6 +42,7 @@ export interface Artwork {
   title: string;
   prompt?: string;
   vote_count: number;
+  prompt_score: number;
   submitted_by?: string | null;
   submitter?: { id: string; username: string | null; display_name: string | null; avatar_url: string | null } | null;
   created_at: string;

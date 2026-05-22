@@ -89,6 +89,14 @@ export const resetRateLimit = new Ratelimit({
   prefix: "reset",
 });
 
+// 50 prompt-votes per IP per 24 hours (one per artwork, generous cap since it's separate from main votes)
+export const promptVoteRateLimit = new Ratelimit({
+  redis: Redis.fromEnv(),
+  limiter: Ratelimit.slidingWindow(50, "24 h"),
+  analytics: true,
+  prefix: "prompt_vote",
+});
+
 // 5 photo submissions per user per hour
 export const submissionRateLimit = new Ratelimit({
   redis: Redis.fromEnv(),
