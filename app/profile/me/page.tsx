@@ -5,7 +5,7 @@ export default async function MyProfilePage() {
   const session = await auth();
 
   if (!session?.user?.id) {
-    redirect("/api/auth/signin?callbackUrl=/profile/me");
+    redirect("/signin?callbackUrl=/profile/me");
   }
 
   const username = (session.user as { username?: string | null }).username;

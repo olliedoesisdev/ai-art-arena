@@ -9,8 +9,6 @@ interface Props {
 const MAX_BODY = 500;
 
 export function CommentForm({ artworkId }: Props) {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [body, setBody] = useState("");
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
@@ -23,13 +21,11 @@ export function CommentForm({ artworkId }: Props) {
       const res = await fetch("/api/v1/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ artwork_id: artworkId, name, email: email || undefined, body }),
+        body: JSON.stringify({ artwork_id: artworkId, body }),
       });
 
       if (res.status === 201) {
         setStatus("success");
-        setName("");
-        setEmail("");
         setBody("");
       } else {
         const data = (await res.json()) as { error?: string };
@@ -100,41 +96,6 @@ export function CommentForm({ artworkId }: Props) {
 
   return (
     <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-      <div className="grid-comment-fields">
-        <div>
-          <label style={labelStyle} htmlFor="comment-name">
-            Name <span style={{ color: "var(--color-purple)" }}>*</span>
-          </label>
-          <input
-            id="comment-name"
-            type="text"
-            required
-            minLength={2}
-            maxLength={50}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
-            disabled={status === "submitting"}
-            style={inputStyle}
-          />
-        </div>
-        <div>
-          <label style={labelStyle} htmlFor="comment-email">
-            Email{" "}
-            <span style={{ color: "var(--color-text-dim)", fontWeight: 400 }}>(private, never shown)</span>
-          </label>
-          <input
-            id="comment-email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            disabled={status === "submitting"}
-            style={inputStyle}
-          />
-        </div>
-      </div>
-
       <div>
         <label style={labelStyle} htmlFor="comment-body">
           Comment <span style={{ color: "var(--color-purple)" }}>*</span>

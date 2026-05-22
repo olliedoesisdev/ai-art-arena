@@ -65,7 +65,7 @@ AI Art Arena is a portfolio project by Oliver White demonstrating what AI-assist
 
 ## Navigation
 - **Home** — [olliedoesis.dev](/) — hero, stats, how it works, last winner
-- **Contest** — [/archive](/archive) — the live voting page (find the active contest in Archive)
+- **Contests** — [/contests](/contests) — all active and upcoming contests
 - **Archive** — [/archive](/archive) — all past contests and their results
 - **Leaderboard** — [/leaderboard](/leaderboard) — all-time top-voted artworks across every contest
 - **Blog** — [/blog](/blog) — articles about AI art, the build, and creative process
@@ -75,9 +75,9 @@ AI Art Arena is a portfolio project by Oliver White demonstrating what AI-assist
 ${contestContext}
 
 ## Common questions
-- "How do I vote?" — Go to the [Contest page](/archive), pick your favourite artwork, and click the vote button. No account needed.
+- "How do I vote?" — Go to the [Contests page](/contests), pick your favourite artwork, and click the vote button. No account needed.
 - "Can I vote more than once?" — One vote per contest per person. Signing in gives you a personal vote tied to your account rather than your device.
-- "When does voting end?" — See the countdown timer on the [Contest page](/archive).
+- "When does voting end?" — See the countdown timer on the [Contests page](/contests).
 - "Where can I see past results?" — The [Archive](/archive) has every previous contest and its winner.
 - "Who made this?" — Oliver White built AI Art Arena. Follow the build at [the blog](/blog).
 - "Can I submit my art?" — Yes! Apply via the [Join as Artist](/join?track=artist) page.

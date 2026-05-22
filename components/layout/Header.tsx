@@ -10,27 +10,22 @@ import { join } from "path";
 
 const HAS_LOGO = existsSync(join(process.cwd(), "public", "logo-do.svg"));
 
-async function getActiveContest(): Promise<{ id: string; contest_type: string } | null> {
+async function hasActiveContest(): Promise<boolean> {
   const supabase = createPublicClient();
-  const { data } = await supabase
+  const { count } = await supabase
     .from("contests")
-    .select("id, contest_type")
-    .eq("status", "active")
-    .order("contest_number", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  return data ?? null;
+    .select("id", { count: "exact", head: true })
+    .eq("status", "active");
+  return (count ?? 0) > 0;
 }
 
 export async function Header() {
-  const [activeContest, session] = await Promise.all([
-    getActiveContest(),
+  const [active, session] = await Promise.all([
+    hasActiveContest(),
     auth(),
   ]);
 
-  const contestHref = activeContest
-    ? `/contests/${activeContest.contest_type === "photo" ? "photo" : "ai-art"}/${activeContest.id}`
-    : "/archive";
+  const contestHref = active ? "/contests" : "/archive";
   const isAdmin = session?.user?.role === "admin";
 
   const NAV_LINKS = [
@@ -79,7 +74,7 @@ export async function Header() {
               width={52}
               height={36}
               priority
-              style={{ display: "block" }}
+              style={{ display: "block", width: 52, height: "auto" }}
             />
           ) : (
             <span

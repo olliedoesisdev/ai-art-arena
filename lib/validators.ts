@@ -37,16 +37,3 @@ export const PromptVoteSchema = z.object({
   artwork_id: z.string().uuid("Invalid artwork ID"),
 });
 
-// Comment submission validation
-export const CreateCommentSchema = z.object({
-  artwork_id: z.string().uuid("Invalid artwork ID"),
-  name: z
-    .string()
-    .min(2, "Name must be at least 2 characters")
-    .max(50, "Name must be 50 characters or fewer"),
-  email: z.union([z.string().email("Invalid email address").max(254), z.literal("")]).optional(),
-  body: z
-    .string()
-    .min(5, "Comment must be at least 5 characters")
-    .max(500, "Comment must be 500 characters or fewer"),
-});

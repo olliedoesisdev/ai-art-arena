@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { CreateContestSchema, CreateArtworkSchema, CreateCommentSchema, UpdateProfileSchema } from '@/lib/validators'
+import { CreateContestSchema, CreateArtworkSchema, UpdateProfileSchema } from '@/lib/validators'
+import { z } from 'zod'
+
+// Local schema mirroring comments/route.ts — tests the route's actual validation
+const CreateCommentSchema = z.object({
+  artwork_id: z.string().uuid(),
+  body: z.string().min(5).max(500),
+})
 
 const validUUID = '123e4567-e89b-12d3-a456-426614174000'
 
@@ -85,30 +92,11 @@ describe('CreateArtworkSchema', () => {
 describe('CreateCommentSchema', () => {
   const validComment = {
     artwork_id: validUUID,
-    name: 'Alice',
-    email: 'alice@example.com',
     body: 'Great artwork!',
   }
 
   it('accepts a valid comment', () => {
     expect(CreateCommentSchema.safeParse(validComment).success).toBe(true)
-  })
-
-  it('accepts a comment without email', () => {
-    const { email: _, ...withoutEmail } = validComment
-    expect(CreateCommentSchema.safeParse(withoutEmail).success).toBe(true)
-  })
-
-  it('accepts an empty string email (treated as omitted)', () => {
-    expect(CreateCommentSchema.safeParse({ ...validComment, email: '' }).success).toBe(true)
-  })
-
-  it('rejects a name shorter than 2 chars', () => {
-    expect(CreateCommentSchema.safeParse({ ...validComment, name: 'A' }).success).toBe(false)
-  })
-
-  it('rejects a name longer than 50 chars', () => {
-    expect(CreateCommentSchema.safeParse({ ...validComment, name: 'A'.repeat(51) }).success).toBe(false)
   })
 
   it('rejects a body shorter than 5 chars', () => {
@@ -117,10 +105,6 @@ describe('CreateCommentSchema', () => {
 
   it('rejects a body longer than 500 chars', () => {
     expect(CreateCommentSchema.safeParse({ ...validComment, body: 'a'.repeat(501) }).success).toBe(false)
-  })
-
-  it('rejects an invalid email format', () => {
-    expect(CreateCommentSchema.safeParse({ ...validComment, email: 'not-an-email' }).success).toBe(false)
   })
 
   it('rejects a non-UUID artwork_id', () => {

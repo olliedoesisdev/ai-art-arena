@@ -176,6 +176,89 @@ function SectionComparison({ left, right }: { left: { label: string; items: stri
   );
 }
 
+// Maps post tags to the specific live feature the post documents
+function resolvePlatformLink(tags: string[]): { label: string; href: string } {
+  const t = new Set(tags);
+  if (t.has("PostgreSQL") || t.has("Supabase") || t.has("Concurrency") || t.has("Performance")) {
+    return { label: "See the live voting system this post documents →", href: "/contests" };
+  }
+  if (t.has("Rate Limiting") || t.has("Redis") || t.has("Upstash") || t.has("Security") || t.has("CSP")) {
+    return { label: "See the live platform this post secures →", href: "/contests" };
+  }
+  if (t.has("Next.js") || t.has("App Router") || t.has("Architecture")) {
+    return { label: "See the App Router architecture this post describes →", href: "/contests" };
+  }
+  if (t.has("NextAuth") || t.has("Authentication")) {
+    return { label: "See the live platform this post authenticates →", href: "/contests" };
+  }
+  if (t.has("Inngest") || t.has("Background Jobs") || t.has("Serverless")) {
+    return { label: "See the contest automation this post built →", href: "/archive" };
+  }
+  if (t.has("Observability") || t.has("Pino") || t.has("Logging")) {
+    return { label: "See the live system this post instruments →", href: "/contests" };
+  }
+  return { label: "See the live platform this post documents →", href: "/contests" };
+}
+
+function PlatformStrip({ tags }: { tags: string[] }) {
+  const { label, href } = resolvePlatformLink(tags);
+  return (
+    <div
+      style={{
+        margin: "48px 0 0",
+        padding: "20px 24px",
+        background: "var(--color-purple-dim)",
+        border: "1px solid var(--color-border-mid)",
+        borderRadius: "12px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        flexWrap: "wrap",
+        gap: "16px",
+      }}
+    >
+      <div>
+        <p
+          style={{
+            fontFamily: "var(--font-dm-mono)",
+            fontSize: "10px",
+            fontWeight: 700,
+            letterSpacing: "0.12em",
+            textTransform: "uppercase",
+            color: "var(--color-purple-light)",
+            margin: "0 0 6px",
+          }}
+        >
+          Built with this methodology
+        </p>
+        <p style={{ fontSize: "0.9375rem", color: "var(--color-text-muted)", margin: 0, lineHeight: 1.5 }}>
+          Every decision in this post is running in production on AI Art Arena.
+        </p>
+      </div>
+      <Link
+        href={href}
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          background: "var(--color-purple)",
+          color: "#fff",
+          fontFamily: "var(--font-syne)",
+          fontSize: "0.875rem",
+          fontWeight: 700,
+          padding: "10px 20px",
+          borderRadius: "100px",
+          textDecoration: "none",
+          letterSpacing: "-0.01em",
+          flexShrink: 0,
+          whiteSpace: "nowrap",
+        }}
+      >
+        {label}
+      </Link>
+    </div>
+  );
+}
+
 function renderSection(section: BlogSection, i: number) {
   switch (section.type) {
     case "paragraph":    return <SectionParagraph key={i} content={section.content} />;
@@ -270,6 +353,9 @@ export default async function BlogPostPage({ params }: Props) {
               {post.sections.map((section, i) => renderSection(section, i))}
             </div>
 
+            {/* Platform proof strip */}
+            <PlatformStrip tags={post.tags} />
+
             {/* Related posts */}
             {related.length > 0 && (
               <div style={{ marginTop: "64px", paddingTop: "40px", borderTop: "1px solid var(--color-border-subtle)" }}>
@@ -304,10 +390,12 @@ export default async function BlogPostPage({ params }: Props) {
 
             {/* Footer */}
             <div style={{ marginTop: "56px", paddingTop: "32px", borderTop: "1px solid var(--color-border-subtle)", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "16px" }}>
-              <div>
+              <Link href="/about" style={{ textDecoration: "none" }}>
                 <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "11px", color: "var(--color-text-muted)", margin: "0 0 4px" }}>Written by</p>
-                <p style={{ fontFamily: "var(--font-syne)", fontSize: "0.9375rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>Oliver White</p>
-              </div>
+                <p style={{ fontFamily: "var(--font-syne)", fontSize: "0.9375rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>
+                  Oliver White →
+                </p>
+              </Link>
               <Link
                 href="/blog"
                 style={{ fontFamily: "var(--font-dm-mono)", fontSize: "13px", color: "var(--color-purple-light)", textDecoration: "none", padding: "8px 18px", border: "1px solid var(--color-border-mid)", borderRadius: "100px" }}

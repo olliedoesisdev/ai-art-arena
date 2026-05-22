@@ -138,7 +138,7 @@ Sticky top nav, `background: rgba(8,8,14,0.82)`, `backdrop-filter: blur(16px)`, 
 - `Leaderboard` — `/leaderboard` — all-time highest-voted artworks
 - `Blog` — `/blog` — build log and technical posts
 
-There is NO About nav item. The about page was removed. Do not add it back.
+There is NO About nav item. The about page is at `/about` but is NOT in the main nav — it is linked from the homepage and blog. Do not add it to the nav without updating this file.
 
 Wordmark: `Directed Output`, links to `/`. Right side of nav: amber "Vote now →" CTA button that deep-links to the active contest (`/contests/ai-art/:id`) or falls back to `/archive`.
 
@@ -206,6 +206,7 @@ app/
 ├── signin/page.tsx                    [SERVER] Sign in (GitHub OAuth + credentials)
 ├── reset-password/page.tsx           [SERVER] Password reset confirm page
 │
+├── about/page.tsx                     [SERVER] Oliver White bio + Directed Output methodology + stack + build log links; NOT in nav
 ├── process/page.tsx                   [SERVER] Directed Output methodology explainer
 ├── vs-vibe-coding/page.tsx           [SERVER] Directed Output vs vibe coding comparison
 │
@@ -939,7 +940,8 @@ Current migrations (applied in order):
 29. `20240029_fix_contest_vote_stats_cartesian.sql` — fixes cartesian product bug in contest_vote_stats view
 30. `20240030_username_required.sql` — username column on users, unique index, format constraint, onboarding gate
 31. `20240031_prompt_forward_voting.sql` — prompt_score counter + prompt_votes table + submit_prompt_vote RPC
-32. `20240032_revert_to_one_vote_per_user.sql` — reverts to 1 vote per user per contest; re-adds unique constraint on (user_id, contest_id) and (ip_hash, contest_id) WHERE user_id IS NULL; rewrites submit_vote to enforce single-vote rule
+32. `20240032_revert_to_one_vote_per_user.sql` — rewrites submit_vote RPC to enforce single-vote rule; creates idx_votes_unique_ip_contest; sets system_config caps to 1. Required cleanup of duplicate votes before applying.
+33. `20240033_add_unique_user_contest_index.sql` — adds idx_votes_unique_user_contest (user_id, contest_id WHERE user_id IS NOT NULL); applied separately after 20240032 due to mid-migration failure.
 
 ---
 
@@ -973,7 +975,8 @@ Vitest unit tests (`__tests__/` directory):
 - `lib/logger.ts` — pino, all API routes use it
 - Three-client Supabase setup: `createClient()` (cookie), `createPublicClient()` (no-cookie, ISR-safe), `createAdminClient()` (service role)
 - UI components: ArtworkGrid, ArtworkCard, LiveVoteCount, ArchiveGrid, ArchiveCard, WinnerBadge, Button, Card, Skeleton
-- Full homepage, contest page, archive page, leaderboard page — all built and live (about page removed)
+- Full homepage, contest page, archive page, leaderboard page — all built and live
+- About page (`/about`) — Oliver White bio, Directed Output methodology, stack, build log links; JSON-LD `Person` schema; NOT in main nav
 - loading.tsx skeletons for all routes
 - Inngest automation (archive, create-next, vote-reminder)
 - Vitest unit tests (7 test files) + Playwright E2E (6 spec files)
@@ -1104,7 +1107,7 @@ Blog posts are in `lib/blog.ts`. Post pages are static (`generateStaticParams`).
 Blog IS in the main nav as `Blog` (added in feat/directed-output). Also linked from:
 
 - Homepage: build log post cards and "Read the blog →" CTA
-- About page: carousel + "All N posts →" links in the stack section
+- About page (`/about`): carousel + "All N posts →" links in the stack section; also linked from homepage footer area
 - Blog index: linked from about via "← Back to About"
 
 ---
