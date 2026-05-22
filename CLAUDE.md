@@ -133,12 +133,14 @@ Sticky top nav, `background: rgba(8,8,14,0.82)`, `backdrop-filter: blur(16px)`, 
 
 **Canonical navigation labels — never change without updating this file:**
 
+- `Home` — `/` — homepage (desktop + mobile nav)
+- `About` — `/about` — Oliver White bio + Directed Output methodology (desktop + mobile nav)
 - `Contests` — `/contests` — contest listing / active voting page
 - `Archive` — `/archive` — past contests (hall of fame)
 - `Leaderboard` — `/leaderboard` — all-time highest-voted artworks
 - `Blog` — `/blog` — build log and technical posts
 
-There is NO About nav item. The about page is at `/about` but is NOT in the main nav — it is linked from the homepage and blog. Do not add it to the nav without updating this file.
+Wordmark is always the text "Directed Output" (Syne 800, no logo). Links to `/`.
 
 Wordmark: `Directed Output`, links to `/`. Right side of nav: amber "Vote now →" CTA button that deep-links to the active contest (`/contests/ai-art/:id`) or falls back to `/archive`.
 
