@@ -96,7 +96,6 @@ export default async function ArtworkPage({ params }: Props) {
   const totalVotes = siblingArtworks?.reduce((s, a) => s + (a.vote_count ?? 0), 0) ?? 0;
 
   let userVotesOnContest = 0;
-  let userVotesOnArtwork = 0;
   if (session?.user) {
     const { data: votes } = await supabase
       .from("votes")
@@ -105,7 +104,6 @@ export default async function ArtworkPage({ params }: Props) {
       .eq("user_id", session.user.id);
     if (votes) {
       userVotesOnContest = votes.length;
-      userVotesOnArtwork = votes.filter((v) => v.artwork_id === id).length;
     }
   }
 
@@ -362,7 +360,6 @@ export default async function ArtworkPage({ params }: Props) {
               contestId={contest.id}
               totalVotes={totalVotes}
               userVotesOnContest={userVotesOnContest}
-              userVotesOnArtwork={userVotesOnArtwork}
               contestEnded={contestEnded}
               contestStatus={contest.status}
             />

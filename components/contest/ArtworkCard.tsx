@@ -9,8 +9,6 @@ import { LiveVoteCount } from "./LiveVoteCount";
 import { Artwork } from "@/lib/types";
 import { trackEvent } from "@/lib/gtag";
 
-const MAX_VOTES_PER_CONTEST = 50;
-const MAX_VOTES_PER_ARTWORK = 50;
 
 interface ArtworkCardProps {
   artwork: Artwork;
@@ -18,18 +16,9 @@ interface ArtworkCardProps {
   contestType: "ai_art" | "photo";
   index: number;
   isLeading: boolean;
-  userVotesOnArtwork: number;
-  userVotesOnContest: number;
+  hasVoted: boolean;
   totalVotes: number;
   contestEnded: boolean;
-}
-
-function localVoteKey(contestId: string) {
-  return `votes:${contestId}`;
-}
-
-function localArtworkVoteKey(contestId: string, artworkId: string) {
-  return `votes:${contestId}:${artworkId}`;
 }
 
 // Per-card accent colours — documented in globals.css under "Artwork card accents"
@@ -86,13 +75,13 @@ export function ArtworkCard({
   contestType,
   index,
   isLeading,
-  userVotesOnArtwork,
-  userVotesOnContest,
+  hasVoted,
   totalVotes,
   contestEnded,
 }: ArtworkCardProps) {
   const [isVoting, setIsVoting] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [voted, setVoted] = useState(hasVoted);
   const [promptVoted, setPromptVoted] = useState(() => {
     try {
       return typeof window !== "undefined"
@@ -102,21 +91,6 @@ export function ArtworkCard({
   });
   const [promptScore, setPromptScore] = useState(artwork.prompt_score ?? 0);
   const [isPromptVoting, setIsPromptVoting] = useState(false);
-  // Local vote counts for optimistic UI (authenticated users rely on server counts)
-  const [localContestVotes, setLocalContestVotes] = useState(() => {
-    try {
-      return typeof window !== "undefined"
-        ? parseInt(localStorage.getItem(localVoteKey(contestId)) ?? "0", 10)
-        : 0;
-    } catch { return 0; }
-  });
-  const [localArtworkVotes, setLocalArtworkVotes] = useState(() => {
-    try {
-      return typeof window !== "undefined"
-        ? parseInt(localStorage.getItem(localArtworkVoteKey(contestId, artwork.id)) ?? "0", 10)
-        : 0;
-    } catch { return 0; }
-  });
   const [copied, setCopied] = useState(false);
   const router = useRouter();
 
@@ -126,16 +100,9 @@ export function ArtworkCard({
   const accentShadowSm = ACCENT_SHADOW_SM[index % ACCENT_SHADOW_SM.length];
   const accentDim = ACCENT_DIM[index % ACCENT_DIM.length];
 
-  // Effective vote counts — server count wins for authenticated users (accurate after refresh),
-  // local count used as optimistic fallback for anonymous users between refreshes
-  const effectiveContestVotes = Math.max(userVotesOnContest, localContestVotes);
-  const effectiveArtworkVotes = Math.max(userVotesOnArtwork, localArtworkVotes);
-
-  const contestLimitReached = effectiveContestVotes >= MAX_VOTES_PER_CONTEST;
-  const artworkLimitReached = effectiveArtworkVotes >= MAX_VOTES_PER_ARTWORK;
-  const hasVotedOnThis = effectiveArtworkVotes > 0;
-  const canVote = !contestLimitReached && !artworkLimitReached && !contestEnded;
-  const showResults = effectiveContestVotes > 0 || contestEnded;
+  const hasVotedOnThis = voted;
+  const canVote = !voted && !contestEnded;
+  const showResults = voted || contestEnded;
   const voteCount = artwork.vote_count;
   const pct = totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
 
@@ -152,22 +119,10 @@ export function ArtworkCard({
       const data = await res.json();
 
       if (res.ok) {
-        const newContestVotes = localContestVotes + 1;
-        const newArtworkVotes = localArtworkVotes + 1;
-        try {
-          localStorage.setItem(localVoteKey(contestId), String(newContestVotes));
-          localStorage.setItem(localArtworkVoteKey(contestId, artwork.id), String(newArtworkVotes));
-        } catch { /* blocked */ }
-        setLocalContestVotes(newContestVotes);
-        setLocalArtworkVotes(newArtworkVotes);
+        setVoted(true);
         trackEvent('vote_submitted', { contest_id: contestId, artwork_id: artwork.id, artwork_title: artwork.title });
         window.dispatchEvent(new CustomEvent("vote:cast", { detail: { artworkId: artwork.id, artworkTitle: artwork.title, contestId } }));
-        const remaining = MAX_VOTES_PER_CONTEST - newContestVotes;
-        if (remaining > 0) {
-          toast.success(`Voted for "${artwork.title}" — ${remaining} vote${remaining !== 1 ? "s" : ""} left`);
-        } else {
-          toast.success(`Voted for "${artwork.title}" — all votes used`);
-        }
+        toast.success(`Voted for "${artwork.title}"`);
         router.refresh();
         setIsVoting(false);
       } else {
@@ -277,7 +232,7 @@ export function ArtworkCard({
               className="absolute right-2.5 top-2.5 rounded-[4px] px-2 py-[3px] font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-bg-base"
               style={{ background: accent }}
             >
-              {effectiveArtworkVotes > 1 ? `Your vote ×${effectiveArtworkVotes}` : "Your vote"}
+              Your vote
             </div>
           )}
 
@@ -414,23 +369,14 @@ export function ArtworkCard({
           </button>
         )}
 
-        {/* Vote button — shown when user can still vote on this artwork */}
+        {/* Vote button */}
         {canVote && (
           <VoteButtonInline
             isVoting={isVoting}
             accent={accent}
             accentDim={accentDim}
             hovered={hovered}
-            votesLeft={MAX_VOTES_PER_CONTEST - effectiveContestVotes}
-            artworkVotesLeft={MAX_VOTES_PER_ARTWORK - effectiveArtworkVotes}
           />
-        )}
-
-        {/* Contest limit reached — show disabled state */}
-        {contestLimitReached && !contestEnded && (
-          <div className="py-[9px] text-center font-mono text-[11px] text-text-dim">
-            All {MAX_VOTES_PER_CONTEST} votes used
-          </div>
         )}
       </div>
     </article>
@@ -443,43 +389,24 @@ function VoteButtonInline({
   accent,
   accentDim,
   hovered,
-  votesLeft,
-  artworkVotesLeft,
 }: {
   isVoting: boolean;
   accent: string;
   accentDim: string;
   hovered: boolean;
-  votesLeft: number;
-  artworkVotesLeft: number;
 }) {
-  const label = isVoting
-    ? "SUBMITTING..."
-    : votesLeft === MAX_VOTES_PER_CONTEST
-    ? "VOTE"
-    : `VOTE (${votesLeft} left)`;
-
-  const subLabel = artworkVotesLeft < MAX_VOTES_PER_ARTWORK
-    ? `${artworkVotesLeft} more on this`
-    : null;
-
   return (
     <div
-      className="w-full rounded-(--radius-sm) px-0 py-[9px] text-center font-mono font-semibold uppercase tracking-[0.08em] transition-[background,border-color,color] duration-200"
+      className="w-full rounded-(--radius-sm) px-0 py-[9px] text-center font-mono text-[12px] font-semibold uppercase tracking-[0.08em] transition-[background,border-color,color] duration-200"
       style={{
         background: hovered ? accentDim : "var(--color-purple-dim2)",
         border: `1px solid ${hovered ? accent : "var(--color-border-subtle)"}`,
         color: hovered ? accent : "var(--color-text)",
         cursor: isVoting ? "wait" : "pointer",
-        pointerEvents: "none", // click handled by parent article
-        fontSize: subLabel ? "11px" : "12px",
-        lineHeight: subLabel ? "1.3" : undefined,
+        pointerEvents: "none",
       }}
     >
-      <div>{label}</div>
-      {subLabel && (
-        <div style={{ fontSize: "9px", opacity: 0.6, marginTop: "2px" }}>{subLabel}</div>
-      )}
+      {isVoting ? "SUBMITTING..." : "VOTE"}
     </div>
   );
 }

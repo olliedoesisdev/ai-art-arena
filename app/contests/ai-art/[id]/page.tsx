@@ -81,21 +81,13 @@ export default async function AiArtContestPage({ params }: Props) {
   if (contestError || !contest) notFound();
   if (contest.contest_type !== "ai_art") notFound();
 
-  let userVotesOnContest = 0;
-  let userVotesPerArtwork: Record<string, number> = {};
-
-  if (votesData) {
-    userVotesOnContest = votesData.length;
-    for (const v of votesData) {
-      userVotesPerArtwork[v.artwork_id] = (userVotesPerArtwork[v.artwork_id] ?? 0) + 1;
-    }
-  }
+  const userHasVoted = (votesData?.length ?? 0) > 0;
+  const votedArtworkId = votesData?.[0]?.artwork_id ?? null;
 
   const totalVotes = artworks?.reduce((sum, a) => sum + (a.vote_count ?? 0), 0) ?? 0;
   const maxVotes = artworks && artworks.length > 0 ? Math.max(...artworks.map((a) => a.vote_count)) : 0;
   const contestEnded = contest.status === "archived" || new Date(contest.end_date) <= new Date();
-  const mostVotedArtworkId = Object.entries(userVotesPerArtwork).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  const votedArtwork = mostVotedArtworkId ? artworks?.find((a) => a.id === mostVotedArtworkId) : null;
+  const votedArtwork = votedArtworkId ? artworks?.find((a) => a.id === votedArtworkId) : null;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -133,7 +125,7 @@ export default async function AiArtContestPage({ params }: Props) {
           <SignInNudge callbackPath={`/contests/ai-art/${contest.id}`} />
         )}
 
-        {userVotesOnContest > 0 && votedArtwork && <VoteAlert artworkTitle={votedArtwork.title} />}
+        {userHasVoted && votedArtwork && <VoteAlert artworkTitle={votedArtwork.title} />}
 
         {contestEnded && (
           <div
@@ -172,8 +164,7 @@ export default async function AiArtContestPage({ params }: Props) {
                     contestType="ai_art"
                     index={index}
                     isLeading={artwork.vote_count === maxVotes && maxVotes > 0}
-                    userVotesOnArtwork={userVotesPerArtwork[artwork.id] ?? 0}
-                    userVotesOnContest={userVotesOnContest}
+                    hasVoted={userHasVoted}
                     totalVotes={totalVotes}
                     contestEnded={contestEnded}
                   />

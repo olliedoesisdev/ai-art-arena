@@ -5,14 +5,11 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 
-const MAX_VOTES = 50;
-
 interface Props {
   artwork: { id: string; title: string; vote_count: number };
   contestId: string;
   totalVotes: number;
   userVotesOnContest: number;
-  userVotesOnArtwork: number;
   contestEnded: boolean;
   contestStatus: string;
 }
@@ -22,21 +19,18 @@ export function ArtworkVotePanel({
   contestId,
   totalVotes: initialTotal,
   userVotesOnContest,
-  userVotesOnArtwork: initialUserVotesOnArtwork,
   contestEnded,
   contestStatus,
 }: Props) {
   const router = useRouter();
   const [voteCount, setVoteCount] = useState(artwork.vote_count);
   const [total, setTotal] = useState(initialTotal);
-  const [userArtworkVotes, setUserArtworkVotes] = useState(initialUserVotesOnArtwork);
-  const [contestVotes, setContestVotes] = useState(userVotesOnContest);
+  const [hasVoted, setHasVoted] = useState(userVotesOnContest > 0);
   const [isVoting, setIsVoting] = useState(false);
   const prevCount = useRef(artwork.vote_count);
 
   const pct = total > 0 ? Math.round((voteCount / total) * 100) : 0;
-  const canVote = contestStatus === "active" && !contestEnded && contestVotes < MAX_VOTES;
-  const hasVotedHere = userArtworkVotes > 0;
+  const canVote = contestStatus === "active" && !contestEnded && !hasVoted;
 
   // Realtime vote count updates
   useEffect(() => {
@@ -65,8 +59,6 @@ export function ArtworkVotePanel({
     // Optimistic
     setVoteCount((c) => c + 1);
     setTotal((t) => t + 1);
-    setUserArtworkVotes((v) => v + 1);
-    setContestVotes((v) => v + 1);
     prevCount.current += 1;
     window.dispatchEvent(
       new CustomEvent("vote:cast", { detail: { artworkId: artwork.id, artworkTitle: artwork.title, contestId } })
@@ -81,27 +73,19 @@ export function ArtworkVotePanel({
       const data = await res.json();
 
       if (res.ok) {
-        const remaining = MAX_VOTES - (contestVotes + 1);
-        if (remaining > 0) {
-          toast.success(`Voted for "${artwork.title}" — ${remaining} vote${remaining !== 1 ? "s" : ""} left`);
-        } else {
-          toast.success(`Voted for "${artwork.title}" — all votes used`);
-        }
+        setHasVoted(true);
+        toast.success(`Voted for "${artwork.title}"`);
         router.refresh();
       } else {
         // Roll back optimistic
         setVoteCount((c) => c - 1);
         setTotal((t) => t - 1);
-        setUserArtworkVotes((v) => v - 1);
-        setContestVotes((v) => v - 1);
         prevCount.current -= 1;
         toast.error(data.error ?? "Vote failed");
       }
     } catch {
       setVoteCount((c) => c - 1);
       setTotal((t) => t - 1);
-      setUserArtworkVotes((v) => v - 1);
-      setContestVotes((v) => v - 1);
       prevCount.current -= 1;
       toast.error("Network error — try again");
     }
@@ -175,7 +159,7 @@ export function ArtworkVotePanel({
         <p style={{ fontSize: "13px", color: "var(--color-text-muted)", margin: 0 }}>
           {contestEnded ? "Voting has closed — results are final." : "Voting is not open yet."}
         </p>
-      ) : hasVotedHere ? (
+      ) : hasVoted ? (
         <div
           style={{
             display: "flex",
@@ -192,30 +176,7 @@ export function ArtworkVotePanel({
           </svg>
           <span style={{ fontSize: "13px", color: "var(--color-status-success)", fontWeight: 500 }}>
             You voted for this
-            {userArtworkVotes > 1 ? ` ×${userArtworkVotes}` : ""}
           </span>
-          {canVote && (
-            <button
-              onClick={handleVote}
-              disabled={isVoting}
-              style={{
-                marginLeft: "auto",
-                fontFamily: "var(--font-dm-mono)",
-                fontSize: "10px",
-                fontWeight: 700,
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
-                color: "var(--color-purple-light)",
-                background: "none",
-                border: "none",
-                cursor: isVoting ? "default" : "pointer",
-                padding: 0,
-                opacity: isVoting ? 0.5 : 1,
-              }}
-            >
-              +1 more
-            </button>
-          )}
         </div>
       ) : (
         <button
@@ -243,14 +204,12 @@ export function ArtworkVotePanel({
         >
           {isVoting ? (
             "Voting…"
-          ) : contestVotes >= MAX_VOTES ? (
-            "All votes used"
           ) : (
             <>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                 <path d="M7 2v10M2 7h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
-              Vote — {MAX_VOTES - contestVotes} left
+              Vote
             </>
           )}
         </button>

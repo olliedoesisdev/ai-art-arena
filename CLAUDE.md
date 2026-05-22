@@ -1,7 +1,7 @@
 # CLAUDE.md — AI Art Arena
 # Machine-readable context file. Read this ENTIRE file before writing any code.
 # This file is the source of truth. If a conversation conflicts with this file, this file wins.
-# Last updated: 2026-05-22
+# Last updated: 2026-05-23
 
 ---
 
@@ -21,7 +21,7 @@ The site documents building AI Art Arena in public as a demonstration of intenti
 - Three phases: upcoming (submissions open) → active (voting live) → archived (results final)
 - Photo contests: users submit photos during the upcoming phase; admin approves/rejects before voting starts
 - AI art contests: admin uploads artworks directly; upcoming phase used for setup
-- Visitors vote once per contest (cooldown via IP hash + Upstash Redis)
+- Visitors vote **once per contest** — one vote per authenticated user per contest, one vote per IP per contest for anonymous users. No multi-vote, no vote caps above 1.
 - Inngest cron advances contests: upcoming→active when start_date passes, active→archived when end_date passes
 - Archive page shows all past contests and results
 - Leaderboard shows all-time highest-voted artworks across every contest
@@ -648,10 +648,8 @@ All routes under `/api/v1/`. Never `/api/`.
 400  { error: "Contest is not active" }
 400  { error: "Unable to verify request origin" }
 404  { error: "Contest not found" } or { error: "Artwork not found" }
-409  { error: "Already voted on this contest" }
+409  { error: "You have already voted in this contest" }
 429  { error: string, reset_at: string, isAuthenticated: boolean }
-      error message varies: authenticated users get a personal cooldown message,
-      anonymous users get a device-scoped message prompting them to sign in.
 500  { error: "Internal server error" }
 ```
 
@@ -659,10 +657,12 @@ All routes under `/api/v1/`. Never `/api/`.
 
 ## 10. RATE LIMITING
 
-Three limiters in `lib/ratelimit.ts`:
+Limiters in `lib/ratelimit.ts`:
 
 ```typescript
-// 1 vote per IP per 24 hours per contest (key: vote:${ipHash}:${contest_id})
+// 1 vote per identity per contest per 24h
+// Authenticated: keyed by email hash + contest_id
+// Anonymous: keyed by ip hash + contest_id
 export const voteRateLimit = new Ratelimit({
   redis: Redis.fromEnv(),
   limiter: Ratelimit.slidingWindow(1, '24 h'),
@@ -670,7 +670,7 @@ export const voteRateLimit = new Ratelimit({
   prefix: 'vote',
 })
 
-// 100 admin requests per minute
+// 100 admin requests per minute (separate limiter, same file)
 export const adminRateLimit = new Ratelimit({
   redis: Redis.fromEnv(),
   limiter: Ratelimit.slidingWindow(100, '1 m'),
@@ -687,11 +687,15 @@ export const adminUploadRateLimit = new Ratelimit({
 })
 ```
 
-Rate limit key for votes: `${emailHash}:${contest_id}` for authenticated users, `${ipHash}:${contest_id}` for anonymous (scoped per contest, not global). Email hash uses a separate `VOTE_HASH_SALT` env var.
+Rate limit key for votes: `email:${emailHash}:${contest_id}` for authenticated users, `ip:${ipHash}:${contest_id}` for anonymous — scoped per contest. Email hash uses `VOTE_HASH_SALT` env var.
 
-Two additional limiters exist in `lib/ratelimit.ts`:
+Additional limiters in `lib/ratelimit.ts`:
+- `adminRateLimit` — 100 requests per minute (prefix: `admin`)
+- `adminUploadRateLimit` — 10 per hour (prefix: `admin_upload`)
 - `authRateLimit` — 5 requests per 15 minutes (prefix: `auth`)
 - `resetRateLimit` — 3 requests per hour (prefix: `reset`)
+- `promptVoteRateLimit` — 50 per 24h (prefix: `prompt_vote`)
+- `submissionRateLimit` — 5 per hour (prefix: `submission`)
 
 ---
 
@@ -930,11 +934,12 @@ Current migrations (applied in order):
 24. `20240024_raise_anon_vote_cap.sql` — raises max_votes_per_ip_per_contest to 50; restores SET search_path = public, pg_temp on submit_vote (security regression from 20240023)
 25. `20240025_add_artworks_submitted_by_fk.sql` — adds FK artworks.submitted_by → public.users; without this PostgREST cannot resolve the submitter join and the entire artworks query returns null (photo contest showed 0 artworks)
 26. `20240026_multi_contest_types.sql` — adds photo contest_type support
-27. `20240027_multi_vote_per_user.sql` — multi-vote UI, per-user vote caps
+27. `20240027_multi_vote_per_user.sql` — multi-vote UI, per-user vote caps (superseded by 20240032)
 28. `20240028_artworks_submitted_by.sql` — submitted_by column population via approval route
 29. `20240029_fix_contest_vote_stats_cartesian.sql` — fixes cartesian product bug in contest_vote_stats view
 30. `20240030_username_required.sql` — username column on users, unique index, format constraint, onboarding gate
 31. `20240031_prompt_forward_voting.sql` — prompt_score counter + prompt_votes table + submit_prompt_vote RPC
+32. `20240032_revert_to_one_vote_per_user.sql` — reverts to 1 vote per user per contest; re-adds unique constraint on (user_id, contest_id) and (ip_hash, contest_id) WHERE user_id IS NULL; rewrites submit_vote to enforce single-vote rule
 
 ---
 
