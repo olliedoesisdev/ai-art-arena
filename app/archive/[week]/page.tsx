@@ -1,4 +1,4 @@
-﻿import { createPublicClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const { data: contest } = await supabase
     .from("contests")
-    .select("id, contest_number, theme, artworks(title, vote_count)")
+    .select("id, contest_number, contest_type, theme, artworks(title, vote_count)")
     .eq("contest_number", parseInt(week, 10))
     .eq("status", "archived")
     .single();
@@ -32,13 +32,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const winner = artworks[0];
   const totalVotes = artworks.reduce((s, a) => s + a.vote_count, 0);
+  const contestLabel = contest?.contest_type === "photo" ? "Photo Contest" : "AI Art Contest";
 
   const title = winner
     ? `"${winner.title}" won Contest #${week} — AI Art Arena`
     : `Contest #${week} Results — AI Art Arena`;
 
   const description = winner
-    ? `${winner.title} took ${winner.vote_count.toLocaleString()} of ${totalVotes.toLocaleString()} votes in Contest #${week}${contest?.theme ? ` (${contest.theme})` : ""}.`
+    ? `${winner.title} took ${winner.vote_count.toLocaleString()} of ${totalVotes.toLocaleString()} votes in ${contestLabel} #${week}${contest?.theme ? ` (${contest.theme})` : ""}.`
     : `Final results for Contest #${week} of AI Art Arena.`;
 
   const ogImage = contest?.id
@@ -74,12 +75,18 @@ export default async function ArchiveWeekPage({ params }: Props) {
 
   const { data: contest, error } = await supabase
     .from("contests")
-    .select("id, contest_number, start_date, end_date, status, artworks(id, title, image_url, vote_count, prompt)")
+    .select("id, contest_number, contest_type, start_date, end_date, status, artworks(id, title, image_url, vote_count, prompt)")
     .eq("contest_number", week)
     .eq("status", "archived")
     .single();
 
   if (error || !contest) notFound();
+
+  const contestType = contest.contest_type as "ai_art" | "photo";
+  const contestPath = contestType === "photo"
+    ? `/contests/photo/${contest.id}`
+    : `/contests/ai-art/${contest.id}`;
+  const contestLabel = contestType === "photo" ? "Photo Contest" : "AI Art Contest";
 
   const artworks = (contest.artworks as Array<{
     id: string;
@@ -98,7 +105,7 @@ export default async function ArchiveWeekPage({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "Event",
     name: `AI Art Arena — Contest #${contest.contest_number} Results`,
-    description: `Final results for Contest #${contest.contest_number} of the AI Art Arena AI art voting contest.`,
+    description: `Final results for ${contestLabel} #${contest.contest_number} of the AI Art Arena voting contest.`,
     startDate: contest.start_date,
     endDate: contest.end_date,
     eventStatus: "https://schema.org/EventEnded",
@@ -150,11 +157,31 @@ export default async function ArchiveWeekPage({ params }: Props) {
               fontSize: "clamp(2rem, 5vw, 3rem)",
               letterSpacing: "-0.03em",
               color: "var(--color-text)",
-              marginBottom: "16px",
+              marginBottom: "8px",
             }}
           >
             Contest #{contest.contest_number} Results
           </h1>
+          <Link
+            href={contestPath}
+            style={{
+              display: "inline-block",
+              fontFamily: "var(--font-dm-mono)",
+              fontSize: "10px",
+              fontWeight: 700,
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              color: "var(--color-purple-light)",
+              background: "var(--color-purple-dim)",
+              border: "1px solid var(--color-border-subtle)",
+              borderRadius: "100px",
+              padding: "3px 10px",
+              textDecoration: "none",
+              marginBottom: "16px",
+            }}
+          >
+            {contestLabel} →
+          </Link>
           <div style={{ display: "flex", gap: "6px", alignItems: "baseline" }}>
             <span
               style={{
@@ -172,84 +199,86 @@ export default async function ArchiveWeekPage({ params }: Props) {
 
         {/* Winner spotlight */}
         {winner && (
-          <div
-            style={{
-              display: "flex",
-              gap: "28px",
-              alignItems: "center",
-              background: "var(--color-bg-surface)",
-              border: "1px solid var(--color-status-warning-border)",
-              borderRadius: "14px",
-              padding: "20px",
-              marginBottom: "40px",
-              flexWrap: "wrap",
-            }}
-          >
+          <Link href={`/artwork/${winner.id}`} style={{ textDecoration: "none", display: "block", marginBottom: "40px" }}>
             <div
               style={{
-                position: "relative",
-                width: "140px",
-                height: "140px",
-                flexShrink: 0,
-                borderRadius: "8px",
-                overflow: "hidden",
+                display: "flex",
+                gap: "28px",
+                alignItems: "center",
+                background: "var(--color-bg-surface)",
+                border: "1px solid var(--color-status-warning-border)",
+                borderRadius: "14px",
+                padding: "20px",
+                flexWrap: "wrap",
+                transition: "border-color 0.2s",
               }}
             >
-              <Image
-                src={winner.image_url}
-                alt={winner.title}
-                fill
-                sizes="140px"
-                priority
-                className="object-cover"
-              />
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <span
+              <div
                 style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "5px",
-                  fontSize: "10px",
-                  fontWeight: 700,
-                  letterSpacing: "0.1em",
-                  textTransform: "uppercase",
-                  color: "var(--color-status-warning)",
-                  background: "var(--color-status-warning-dim)",
-                  border: "1px solid var(--color-status-warning-border)",
-                  padding: "3px 10px",
-                  borderRadius: "100px",
-                  marginBottom: "10px",
+                  position: "relative",
+                  width: "140px",
+                  height: "140px",
+                  flexShrink: 0,
+                  borderRadius: "8px",
+                  overflow: "hidden",
                 }}
               >
-                ★ Contest #{contest.contest_number} Champion
-              </span>
-              <h2
-                style={{
-                  fontFamily: "var(--font-syne)",
-                  fontWeight: 700,
-                  fontSize: "1.25rem",
-                  color: "var(--color-text)",
-                  marginBottom: "6px",
-                }}
-              >
-                {winner.title}
-              </h2>
-              {winner.prompt && (
-                <p style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", lineHeight: 1.5, marginBottom: "8px" }}>
-                  &ldquo;{winner.prompt}&rdquo;
-                </p>
-              )}
-              <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "0.875rem", color: "var(--color-purple-light)" }}>
-                {winner.vote_count.toLocaleString()} votes
-                {totalVotes > 0 && (
-                  <span style={{ color: "var(--color-text-muted)" }}>
-                    {" "}({((winner.vote_count / totalVotes) * 100).toFixed(1)}%)
-                  </span>
+                <Image
+                  src={winner.image_url}
+                  alt={winner.title}
+                  fill
+                  sizes="140px"
+                  priority
+                  className="object-cover"
+                />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    fontSize: "10px",
+                    fontWeight: 700,
+                    letterSpacing: "0.1em",
+                    textTransform: "uppercase",
+                    color: "var(--color-status-warning)",
+                    background: "var(--color-status-warning-dim)",
+                    border: "1px solid var(--color-status-warning-border)",
+                    padding: "3px 10px",
+                    borderRadius: "100px",
+                    marginBottom: "10px",
+                  }}
+                >
+                  ★ Contest #{contest.contest_number} Champion
+                </span>
+                <h2
+                  style={{
+                    fontFamily: "var(--font-syne)",
+                    fontWeight: 700,
+                    fontSize: "1.25rem",
+                    color: "var(--color-text)",
+                    marginBottom: "6px",
+                  }}
+                >
+                  {winner.title}
+                </h2>
+                {winner.prompt && (
+                  <p style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", lineHeight: 1.5, marginBottom: "8px" }}>
+                    &ldquo;{winner.prompt}&rdquo;
+                  </p>
                 )}
-              </p>
+                <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "0.875rem", color: "var(--color-purple-light)" }}>
+                  {winner.vote_count.toLocaleString()} votes
+                  {totalVotes > 0 && (
+                    <span style={{ color: "var(--color-text-muted)" }}>
+                      {" "}({((winner.vote_count / totalVotes) * 100).toFixed(1)}%)
+                    </span>
+                  )}
+                </p>
+              </div>
             </div>
-          </div>
+          </Link>
         )}
 
         {/* Share button */}
@@ -282,73 +311,86 @@ export default async function ArchiveWeekPage({ params }: Props) {
             const pct = totalVotes > 0 ? ((artwork.vote_count / totalVotes) * 100).toFixed(1) : "0";
             const rankColor = RANK_COLORS[index] ?? "var(--color-text-dim)";
             return (
-              <div
+              <Link
                 key={artwork.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "16px",
-                  padding: "14px 20px",
-                  background: "var(--color-bg-surface)",
-                }}
+                href={`/artwork/${artwork.id}`}
+                style={{ textDecoration: "none", display: "block" }}
               >
-                {/* Rank */}
-                <span
+                <div
                   style={{
-                    fontFamily: "var(--font-dm-mono)",
-                    fontWeight: 700,
-                    fontSize: "0.875rem",
-                    color: rankColor,
-                    width: "24px",
-                    flexShrink: 0,
-                    textAlign: "right",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "16px",
+                    padding: "14px 20px",
+                    background: "var(--color-bg-surface)",
+                    transition: "background 0.15s",
                   }}
+                  onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.background = "var(--color-bg-surface2)"; }}
+                  onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.background = "var(--color-bg-surface)"; }}
                 >
-                  #{index + 1}
-                </span>
-
-                {/* Thumbnail */}
-                <div style={{ position: "relative", width: "48px", height: "48px", flexShrink: 0, borderRadius: "6px", overflow: "hidden" }}>
-                  <Image src={artwork.image_url} alt={artwork.title} fill sizes="48px" className="object-cover" />
-                </div>
-
-                {/* Title + bar */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p
+                  {/* Rank */}
+                  <span
                     style={{
+                      fontFamily: "var(--font-dm-mono)",
+                      fontWeight: 700,
                       fontSize: "0.875rem",
-                      fontWeight: 600,
-                      color: "var(--color-text)",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      marginBottom: "6px",
+                      color: rankColor,
+                      width: "24px",
+                      flexShrink: 0,
+                      textAlign: "right",
                     }}
                   >
-                    {artwork.title}
-                  </p>
-                  <div style={{ height: "3px", background: "var(--color-bg-surface3)", borderRadius: "100px", overflow: "hidden" }}>
-                    <div
-                      style={{
-                        height: "100%",
-                        width: `${pct}%`,
-                        background: index === 0 ? "var(--color-status-warning)" : "var(--color-purple)",
-                        borderRadius: "100px",
-                      }}
-                    />
-                  </div>
-                </div>
+                    #{index + 1}
+                  </span>
 
-                {/* Votes */}
-                <div style={{ textAlign: "right", flexShrink: 0 }}>
-                  <span style={{ fontFamily: "var(--font-dm-mono)", fontSize: "0.875rem", color: "var(--color-text)", fontWeight: 500 }}>
-                    {artwork.vote_count.toLocaleString()}
-                  </span>
-                  <span style={{ display: "block", fontFamily: "var(--font-dm-mono)", fontSize: "0.6875rem", color: "var(--color-text-muted)" }}>
-                    {pct}%
-                  </span>
+                  {/* Thumbnail */}
+                  <div style={{ position: "relative", width: "48px", height: "48px", flexShrink: 0, borderRadius: "6px", overflow: "hidden" }}>
+                    <Image src={artwork.image_url} alt={artwork.title} fill sizes="48px" className="object-cover" />
+                  </div>
+
+                  {/* Title + bar */}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p
+                      style={{
+                        fontSize: "0.875rem",
+                        fontWeight: 600,
+                        color: "var(--color-text)",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        marginBottom: "6px",
+                      }}
+                    >
+                      {artwork.title}
+                    </p>
+                    <div style={{ height: "3px", background: "var(--color-bg-surface3)", borderRadius: "100px", overflow: "hidden" }}>
+                      <div
+                        style={{
+                          height: "100%",
+                          width: `${pct}%`,
+                          background: index === 0 ? "var(--color-status-warning)" : "var(--color-purple)",
+                          borderRadius: "100px",
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Votes */}
+                  <div style={{ textAlign: "right", flexShrink: 0 }}>
+                    <span style={{ fontFamily: "var(--font-dm-mono)", fontSize: "0.875rem", color: "var(--color-text)", fontWeight: 500 }}>
+                      {artwork.vote_count.toLocaleString()}
+                    </span>
+                    <span style={{ display: "block", fontFamily: "var(--font-dm-mono)", fontSize: "0.6875rem", color: "var(--color-text-muted)" }}>
+                      {pct}%
+                    </span>
+                  </div>
+
+                  {/* Arrow */}
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0, color: "var(--color-text-dim)" }}>
+                    <path d="M3 7h8M7.5 3.5L11 7l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </div>
-              </div>
+              </Link>
             );
           })}
         </div>

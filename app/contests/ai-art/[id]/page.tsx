@@ -93,7 +93,7 @@ export default async function AiArtContestPage({ params }: Props) {
 
   const totalVotes = artworks?.reduce((sum, a) => sum + (a.vote_count ?? 0), 0) ?? 0;
   const maxVotes = artworks && artworks.length > 0 ? Math.max(...artworks.map((a) => a.vote_count)) : 0;
-  const contestEnded = new Date(contest.end_date) <= new Date();
+  const contestEnded = contest.status === "archived" || new Date(contest.end_date) <= new Date();
   const mostVotedArtworkId = Object.entries(userVotesPerArtwork).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   const votedArtwork = mostVotedArtworkId ? artworks?.find((a) => a.id === mostVotedArtworkId) : null;
 
