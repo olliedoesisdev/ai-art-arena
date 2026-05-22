@@ -1,7 +1,7 @@
 # CLAUDE.md — AI Art Arena
 # Machine-readable context file. Read this ENTIRE file before writing any code.
 # This file is the source of truth. If a conversation conflicts with this file, this file wins.
-# Last updated: 2026-05-19
+# Last updated: 2026-05-22
 
 ---
 
@@ -137,7 +137,8 @@ Sticky top nav, `background: rgba(8,8,14,0.82)`, `backdrop-filter: blur(16px)`, 
 - `Archive` — `/archive` — past contests (hall of fame)
 - `Leaderboard` — `/leaderboard` — all-time highest-voted artworks
 - `Blog` — `/blog` — build log and technical posts
-- `About` — `/about` — about page
+
+There is NO About nav item. The about page was removed. Do not add it back.
 
 Wordmark: `Directed Output`, links to `/`. Right side of nav: amber "Vote now →" CTA button that deep-links to the active contest (`/contests/ai-art/:id`) or falls back to `/archive`.
 
@@ -163,47 +164,92 @@ Wordmark: `Directed Output`, links to `/`. Right side of nav: amber "Vote now �
 
 ```
 app/
-├── layout.tsx                    [SERVER] Root layout: Nav + Toaster + noise/orb layers
-├── page.tsx                      [SERVER] Homepage: hero, mosaic, stats, how-it-works, last winner
-├── loading.tsx                   [SERVER] Global skeleton
-├── error.tsx                     [CLIENT] Global error boundary
-├── not-found.tsx                 [SERVER] 404
+├── layout.tsx                         [SERVER] Root layout: Nav + Toaster + noise/orb layers
+├── page.tsx                           [SERVER] Homepage: hero, vote ticker, stats, blog posts, last winner
+├── loading.tsx                        [SERVER] Global skeleton
+├── error.tsx                          [CLIENT] Global error boundary
+├── not-found.tsx                      [SERVER] 404
 │
-├── contest/
-│   └── [id]/
-│       ├── page.tsx              [SERVER] Fetches contest + artworks. revalidate = 60
-│       ├── loading.tsx           [SERVER] Voting skeleton
-│       └── error.tsx             [CLIENT] Contest error boundary
+├── contest/[id]/page.tsx              [SERVER] Legacy redirect → /contests/[type]/[id]
+│
+├── contests/
+│   ├── page.tsx                       [SERVER] Contest listing (active + upcoming)
+│   ├── ai-art/
+│   │   ├── [id]/page.tsx             [SERVER] AI art contest voting page
+│   │   ├── [id]/submit/page.tsx      [SERVER] AI art submission form
+│   │   └── archive/page.tsx          [SERVER] AI art archive listing
+│   └── photo/
+│       ├── [id]/page.tsx             [SERVER] Photo contest voting page
+│       ├── [id]/submit/page.tsx      [SERVER] Photo submission form
+│       └── archive/page.tsx          [SERVER] Photo archive listing
 │
 ├── archive/
-│   ├── page.tsx                  [SERVER] All archived contests (4-col grid)
-│   ├── loading.tsx               [SERVER]
-│   └── [week]/
-│       ├── page.tsx              [SERVER] Single archive detail
-│       └── loading.tsx           [SERVER]
+│   ├── page.tsx                       [SERVER] All archived contests (4-col grid)
+│   └── [week]/page.tsx               [SERVER] Single archive detail with results + comments
 │
-├── leaderboard/
-│   ├── page.tsx                  [SERVER] All-time top artworks by vote_count
-│   └── loading.tsx               [SERVER]
+├── artwork/[id]/page.tsx             [SERVER] Artwork detail — full image, vote panel, comments
 │
-├── about/
-│   ├── page.tsx                  [SERVER]
-│   └── loading.tsx               [SERVER]
+├── leaderboard/page.tsx              [SERVER] All-time top artworks by vote_count
 │
-├── process/
-│   ├── page.tsx                  [SERVER] Directed Output methodology explainer
-│   └── loading.tsx               [SERVER]
+├── blog/
+│   ├── page.tsx                       [SERVER] Blog index, ISR revalidate=3600
+│   └── [slug]/page.tsx               [SERVER] Post page — generateStaticParams, Article JSON-LD
 │
-├── vs-vibe-coding/
-│   ├── page.tsx                  [SERVER] Directed Output vs vibe coding comparison
-│   └── loading.tsx               [SERVER]
+├── profile/
+│   ├── me/page.tsx                    [SERVER] Redirects → /profile/[username]
+│   └── [username]/page.tsx           [SERVER] Public profile — activity feed, submissions panel
+│
+├── onboarding/username/page.tsx      [SERVER] Username picker — gate for new users
+│
+├── join/page.tsx                      [SERVER] Artist application + subscriber sign-up (/join?track=artist|subscriber)
+│
+├── signin/page.tsx                    [SERVER] Sign in (GitHub OAuth + credentials)
+├── reset-password/page.tsx           [SERVER] Password reset confirm page
+│
+├── process/page.tsx                   [SERVER] Directed Output methodology explainer
+├── vs-vibe-coding/page.tsx           [SERVER] Directed Output vs vibe coding comparison
+│
+├── privacy/page.tsx                   [SERVER] Privacy policy
+├── terms/page.tsx                     [SERVER] Terms of service
+│
+├── admin/                             All routes require role=admin (middleware enforced)
+│   ├── page.tsx                       Overview dashboard
+│   ├── contests/page.tsx             Contest list
+│   ├── contests/new/page.tsx         Create contest form
+│   ├── contests/[id]/page.tsx        Contest detail + artwork management
+│   ├── contests/[id]/submissions/    Submission review for a specific contest
+│   ├── artworks/page.tsx             All artworks
+│   ├── artworks/upload/page.tsx      Upload artworks to a contest
+│   ├── applications/page.tsx         Artist application review
+│   ├── comments/page.tsx             Comment moderation
+│   ├── submissions/page.tsx          All submissions across contests
+│   └── analytics/page.tsx           Vote analytics dashboard
 │
 └── api/
-    └── v1/                       ALL routes use /api/v1/ prefix. Never /api/
-        ├── vote/
-        │   └── route.ts          POST only. Uses submit_vote RPC.
-        └── chat/
-            └── route.ts          POST only. Streams Claude Haiku response with live contest context injected.
+    ├── inngest/route.ts               Inngest webhook endpoint
+    ├── og/contest/[id]/route.ts      Dynamic OG image — edge runtime (outside /api/v1/ by convention)
+    └── v1/                            ALL application routes use /api/v1/ prefix. Never /api/
+        ├── vote/route.ts             POST — cast a main vote (submit_vote RPC)
+        ├── prompt-vote/route.ts      POST — cast a prompt-forward vote (submit_prompt_vote RPC)
+        ├── chat/route.ts             POST — streams Claude Haiku with contest context
+        ├── notify/route.ts           POST — email subscribe (ContestNotifyBanner)
+        ├── username/route.ts         POST — set username during onboarding
+        ├── profile/route.ts          PATCH — update display_name, bio, website_url, is_public
+        ├── profile/avatar/route.ts   POST/DELETE — upload or remove avatar
+        ├── artist-application/route.ts POST — submit artist application
+        ├── upload/submission/route.ts  POST — upload submission image to storage
+        ├── contests/photo/submit/route.ts POST — create photo submission record
+        ├── comments/route.ts         POST — submit a comment
+        ├── comments/[id]/react/route.ts POST — add emoji reaction
+        ├── auth/signup/route.ts      POST — email/password sign up
+        ├── auth/magic-link/route.ts  POST — send magic link email
+        ├── auth/reset-password/      Password reset request + confirm
+        └── admin/                    All require role=admin
+            ├── contests/             CRUD for contests
+            ├── artworks/             Upload + manage artworks
+            ├── submissions/[id]/     Approve/reject submissions
+            ├── applications/         Review artist applications
+            └── comments/             Moderate comments
 
 components/
 ├── ui/                           Reusable primitives
@@ -212,38 +258,61 @@ components/
 │   └── Skeleton.tsx              [SERVER]
 │
 ├── layout/
-│   ├── Header.tsx                [SERVER] Sticky nav — Contests, Archive, Leaderboard, Blog, About
+│   ├── Header.tsx                [SERVER] Sticky nav — Contests, Archive, Leaderboard, Blog
 │   ├── Footer.tsx                [SERVER]
 │   ├── NoiseOrbs.tsx             [SERVER] Fixed noise + orb decorative layers
 │   ├── MobileMenu.tsx            [CLIENT] Toggle state
 │   └── UserNav.tsx               [CLIENT] Auth dropdown
 │
 ├── home/
-│   ├── HeroSection.tsx           [SERVER] Eyebrow + headline + CTA buttons
-│   ├── ArtMosaic.tsx             [SERVER] 6-col image mosaic with mask gradient
-│   ├── HomeStats.tsx             [SERVER] 4-col stat cards (uses get_homepage_stats RPC)
-│   ├── HowItWorks.tsx            [SERVER] 3 step cards
-│   └── LastWinner.tsx            [SERVER] Previous week's champion strip
+│   ├── VoteTicker.tsx            [CLIENT] Live vote ticker strip — replaces ArtMosaic
+│   ├── StatCard.tsx              [SERVER] Individual stat card
+│   ├── StepCard.tsx              [SERVER] How-it-works step card
+│   ├── PostCard.tsx              [SERVER] Blog post card on homepage
+│   ├── EmailCapture.tsx          [CLIENT] Inline email subscribe form
+│   └── LastWinner.tsx            [SERVER] Previous contest champion strip
 │
 ├── contest/
-│   ├── ContestHeader.tsx         [SERVER] Week badge + title + timer block
+│   ├── ContestHeader.tsx         [SERVER] Contest badge + title + timer block
 │   ├── ContestTimer.tsx          [CLIENT] useEffect countdown (days/hrs/min/sec cells)
 │   ├── StatsStrip.tsx            [SERVER] Total votes + artwork count inline strip
 │   ├── VoteAlert.tsx             [CLIENT] Green success banner after voting
-│   ├── ArtworkGrid.tsx           [SERVER] 3-col grid wrapper
-│   ├── ArtworkCard.tsx           [SERVER] Dark card: image + progress bar + vote button
-│   ├── VotingInterface.tsx       [CLIENT] Owns all voting state
-│   ├── VoteButton.tsx            [CLIENT] onClick handler
-│   └── LiveVoteCount.tsx         [CLIENT] Supabase Realtime subscriber
+│   ├── ArtworkCard.tsx           [CLIENT] Dark card: image + progress bar + vote + prompt-vote buttons
+│   ├── ArtworkVotePanel.tsx      [CLIENT] Full vote panel on artwork detail page
+│   ├── LiveVoteCount.tsx         [CLIENT] Supabase Realtime subscriber
+│   ├── ContestLiveSidebar.tsx    [CLIENT] Live rankings sidebar (desktop only)
+│   ├── VoteTicker.tsx            [CLIENT] Marquee ticker of recent votes below grid
+│   ├── ContestNotifyBanner.tsx   [CLIENT] Inline email subscribe form on contest + archive pages
+│   ├── SignInNudge.tsx           [CLIENT] Dismissible sign-in banner for anon users
+│   ├── ThemeBadge.tsx            [SERVER] Theme label pill
+│   └── SubmissionForm.tsx        [CLIENT] Photo/AI art submission form
 │
 ├── archive/
 │   ├── ArchiveGrid.tsx           [SERVER] 4-col grid
 │   ├── ArchiveCard.tsx           [SERVER] Dark card with champion badge
-│   └── WinnerBadge.tsx           [SERVER] Amber star badge
+│   ├── WinnerBadge.tsx           [SERVER] Amber star badge
+│   └── ShareResultButton.tsx     [CLIENT] Clipboard + native share for archive results
 │
-└── leaderboard/
-    ├── LeaderboardList.tsx       [SERVER] Ranked list (gold/silver/bronze rows)
-    └── LeaderboardFeatured.tsx   [SERVER] Sticky right panel — all-time #1 artwork
+├── leaderboard/
+│   ├── LeaderboardList.tsx       [SERVER] Ranked list (gold/silver/bronze rows)
+│   └── LeaderboardFeatured.tsx   [SERVER] Sticky right panel — all-time #1 artwork
+│
+├── profile/
+│   ├── ProfileHeader.tsx         [SERVER] Thin wrapper → ProfileHeaderClient
+│   ├── ProfileHeaderClient.tsx   [CLIENT] Banner, avatar, stats bar, edit button
+│   ├── AvatarUpload.tsx          [CLIENT] Click-to-upload avatar with preview + remove
+│   ├── EditProfileButton.tsx     [CLIENT] Opens EditProfileModal
+│   ├── EditProfileModal.tsx      [CLIENT] Display name, bio, website, public toggle
+│   ├── ActivityFeed.tsx          [CLIENT] Unified vote + comment feed with date grouping
+│   ├── VoteHistory.tsx           [CLIENT] Vote history tab (grouped by contest)
+│   ├── CommentHistory.tsx        [CLIENT] Comment history tab
+│   └── ProfileTabs.tsx           [CLIENT] Tab switcher for VoteHistory / CommentHistory
+│
+└── comments/
+    ├── CommentSection.tsx        [CLIENT] Per-artwork comment section shell
+    ├── CommentForm.tsx           [CLIENT] Submit a comment
+    ├── CommentList.tsx           [CLIENT] Renders threads with replies
+    └── ReactionBar.tsx           [CLIENT] Emoji reactions on comments
 
 components/blog/
 └── BlogCarousel.tsx              [CLIENT] Swipeable carousel — touch + pointer drag, no library
@@ -305,8 +374,13 @@ inngest/
 - Never add `use client` to a component that does not need it
 
 **Client Components in this project:**
-VotingInterface, VoteButton, ContestTimer, VoteAlert, LiveVoteCount,
-MobileMenu, UserNav, ChatWidget, all error.tsx files
+ArtworkCard, ArtworkVotePanel, ContestTimer, VoteAlert, LiveVoteCount,
+ContestLiveSidebar, VoteTicker, ContestNotifyBanner, SignInNudge, SubmissionForm,
+ProfileHeaderClient, AvatarUpload, EditProfileButton, EditProfileModal,
+ActivityFeed, VoteHistory, CommentHistory, ProfileTabs,
+CommentSection, CommentForm, CommentList, ReactionBar,
+ShareResultButton, BlogCarousel, ChatWidget, VoteTicker (home),
+EmailCapture, MobileMenu, UserNav, all error.tsx files
 
 ---
 
@@ -317,9 +391,15 @@ MobileMenu, UserNav, ChatWidget, all error.tsx files
 id            UUID PRIMARY KEY REFERENCES auth.users(id)
 email         TEXT NOT NULL UNIQUE
 name          TEXT
+username      TEXT UNIQUE           -- URL-safe handle, 3-30 chars [a-zA-Z0-9_-]; required after signup
+display_name  TEXT                  -- optional real name shown in UI instead of username
 avatar_url    TEXT
+bio           TEXT
+website_url   TEXT
+is_public     BOOLEAN DEFAULT TRUE
 password_hash TEXT
 role          TEXT DEFAULT 'user' CHECK (role IN ('user', 'admin'))
+joined_at     TIMESTAMPTZ DEFAULT NOW()
 created_at    TIMESTAMPTZ DEFAULT NOW()
 updated_at    TIMESTAMPTZ DEFAULT NOW()
 
@@ -347,9 +427,13 @@ id            UUID PRIMARY KEY DEFAULT uuid_generate_v4()
 contest_id    UUID REFERENCES contests(id)
 image_url     TEXT NOT NULL
 title         TEXT NOT NULL
-artist_prompt TEXT
+prompt        TEXT                  -- the AI prompt or photo description
 vote_count    INTEGER DEFAULT 0     -- denormalized, maintained by submit_vote RPC
+prompt_score  INTEGER DEFAULT 0     -- denormalized prompt-forward vote count
+display_order INTEGER               -- admin-set sort order within a contest
+submitted_by  UUID REFERENCES users(id)  -- NULL = admin upload; non-null = approved submission
 created_at    TIMESTAMPTZ DEFAULT NOW()
+updated_at    TIMESTAMPTZ DEFAULT NOW()
 
 -- votes
 id           UUID PRIMARY KEY DEFAULT uuid_generate_v4()
@@ -357,7 +441,67 @@ artwork_id   UUID REFERENCES artworks(id)
 contest_id   UUID REFERENCES contests(id)
 user_id      UUID REFERENCES auth.users(id)   -- nullable: anonymous voters allowed
 ip_hash      TEXT NOT NULL
+email_hash   TEXT                  -- third dedup layer for authenticated users
 created_at   TIMESTAMPTZ DEFAULT NOW()
+
+-- prompt_votes  (second voting axis — "did this nail the prompt?")
+id          UUID PRIMARY KEY DEFAULT uuid_generate_v4()
+artwork_id  UUID REFERENCES artworks(id) ON DELETE CASCADE
+contest_id  UUID REFERENCES contests(id) ON DELETE CASCADE
+user_id     UUID REFERENCES auth.users(id) ON DELETE SET NULL
+ip_hash     TEXT NOT NULL
+created_at  TIMESTAMPTZ DEFAULT NOW()
+
+-- submissions  (user-submitted photos/art pending admin review)
+id           UUID PRIMARY KEY DEFAULT uuid_generate_v4()
+contest_id   UUID REFERENCES contests(id)
+user_id      UUID REFERENCES users(id)
+image_url    TEXT NOT NULL
+title        TEXT NOT NULL
+description  TEXT
+status       TEXT CHECK (status IN ('pending','approved','rejected'))
+submitted_at TIMESTAMPTZ DEFAULT NOW()
+
+-- subscribers  (email list for vote reminders + notify banner)
+id           UUID PRIMARY KEY DEFAULT uuid_generate_v4()
+email        TEXT NOT NULL UNIQUE
+name         TEXT
+is_active    BOOLEAN DEFAULT TRUE
+subscribed_at TIMESTAMPTZ DEFAULT NOW()
+
+-- artist_applications
+id                     UUID PRIMARY KEY DEFAULT uuid_generate_v4()
+name                   TEXT NOT NULL
+email                  TEXT NOT NULL
+location               TEXT
+artist_bio             TEXT NOT NULL
+art_style              TEXT NOT NULL
+primary_tools          TEXT[]
+years_using_ai         TEXT
+portfolio_url          TEXT
+social_handle          TEXT
+submission_title       TEXT NOT NULL
+submission_prompt      TEXT NOT NULL
+submission_image_url   TEXT NOT NULL
+submission_image_path  TEXT NOT NULL
+status                 TEXT CHECK (status IN ('pending','approved','rejected','waitlisted'))
+admin_notes            TEXT
+applied_at             TIMESTAMPTZ DEFAULT NOW()
+reviewed_at            TIMESTAMPTZ
+approved_for_contest_id UUID REFERENCES contests(id)
+
+-- password_reset_tokens
+token      TEXT PRIMARY KEY
+user_id    UUID REFERENCES users(id)
+expires_at TIMESTAMPTZ NOT NULL
+created_at TIMESTAMPTZ DEFAULT NOW()
+
+-- comment_reactions
+id         UUID PRIMARY KEY DEFAULT uuid_generate_v4()
+comment_id UUID REFERENCES comments(id) ON DELETE CASCADE
+emoji      TEXT NOT NULL
+ip_hash    TEXT NOT NULL
+created_at TIMESTAMPTZ DEFAULT NOW()
 
 -- system_config  (business logic constants: never hard-code these in app code)
 key          TEXT PRIMARY KEY
@@ -413,7 +557,7 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_votes_user_contest
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_contests_status
   ON contests(status);
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_contests_week_status
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_contests_number_status
   ON contests(contest_number DESC, status);
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_votes_unique_ip_contest
@@ -453,11 +597,11 @@ Always call with all four parameters. See migration file for the full canonical 
 ```sql
 CREATE OR REPLACE FUNCTION get_homepage_stats()
 RETURNS TABLE (
-  total_votes    BIGINT,
-  total_artworks BIGINT,
-  total_contests BIGINT,
-  active_id      UUID,
-  active_week    INTEGER
+  total_votes           BIGINT,
+  total_artworks        BIGINT,
+  total_contests        BIGINT,
+  active_id             UUID,
+  active_contest_number INTEGER
 ) LANGUAGE plpgsql STABLE AS $$
 BEGIN
   RETURN QUERY
@@ -465,11 +609,19 @@ BEGIN
     (SELECT COUNT(*) FROM votes)::BIGINT,
     (SELECT COUNT(*) FROM artworks)::BIGINT,
     (SELECT COUNT(*) FROM contests)::BIGINT,
-    (SELECT id          FROM contests WHERE status = 'active' LIMIT 1),
+    (SELECT id             FROM contests WHERE status = 'active' LIMIT 1),
     (SELECT contest_number FROM contests WHERE status = 'active' LIMIT 1);
 END;
 $$;
 ```
+
+### submit_prompt_vote — atomic RPC for prompt-forward votes
+
+Signature: `submit_prompt_vote(p_artwork_id UUID, p_user_id UUID DEFAULT NULL, p_ip_hash TEXT DEFAULT '')`
+
+Returns: `(success BOOLEAN, error_code TEXT, prompt_score INTEGER, contest_id UUID)`
+
+Derives contest_id from artwork_id. Checks artwork exists and contest is active. One prompt-vote per IP per artwork and one per authenticated user per artwork (enforced via unique indexes on `prompt_votes`). Increments `artworks.prompt_score`. SECURITY DEFINER, SET search_path = public, pg_temp.
 
 ---
 
@@ -777,6 +929,12 @@ Current migrations (applied in order):
 23. `20240023_fix_submit_vote_ambiguous_vote_count.sql` — fixes error 42702: qualifies UPDATE artworks RETURNING clause with table alias to resolve ambiguity with RETURNS TABLE column named vote_count
 24. `20240024_raise_anon_vote_cap.sql` — raises max_votes_per_ip_per_contest to 50; restores SET search_path = public, pg_temp on submit_vote (security regression from 20240023)
 25. `20240025_add_artworks_submitted_by_fk.sql` — adds FK artworks.submitted_by → public.users; without this PostgREST cannot resolve the submitter join and the entire artworks query returns null (photo contest showed 0 artworks)
+26. `20240026_multi_contest_types.sql` — adds photo contest_type support
+27. `20240027_multi_vote_per_user.sql` — multi-vote UI, per-user vote caps
+28. `20240028_artworks_submitted_by.sql` — submitted_by column population via approval route
+29. `20240029_fix_contest_vote_stats_cartesian.sql` — fixes cartesian product bug in contest_vote_stats view
+30. `20240030_username_required.sql` — username column on users, unique index, format constraint, onboarding gate
+31. `20240031_prompt_forward_voting.sql` — prompt_score counter + prompt_votes table + submit_prompt_vote RPC
 
 ---
 
@@ -810,7 +968,7 @@ Vitest unit tests (`__tests__/` directory):
 - `lib/logger.ts` — pino, all API routes use it
 - Three-client Supabase setup: `createClient()` (cookie), `createPublicClient()` (no-cookie, ISR-safe), `createAdminClient()` (service role)
 - UI components: ArtworkGrid, ArtworkCard, LiveVoteCount, ArchiveGrid, ArchiveCard, WinnerBadge, Button, Card, Skeleton
-- Full homepage, contest page, archive page, leaderboard page, about page — all built and live
+- Full homepage, contest page, archive page, leaderboard page — all built and live (about page removed)
 - loading.tsx skeletons for all routes
 - Inngest automation (archive, create-next, vote-reminder)
 - Vitest unit tests (7 test files) + Playwright E2E (6 spec files)
@@ -820,18 +978,28 @@ Vitest unit tests (`__tests__/` directory):
 - Comments system with reactions and IP-hash moderation
 - Password reset flow with token table
 - CI/CD pipeline: `.github/workflows/ci.yml` — type-check → lint → unit tests → build → Playwright E2E, two jobs, concurrency cancel-in-progress
-- JSON-LD structured data on homepage and about page
+- JSON-LD structured data on homepage
 - ChatWidget — floating assistant on all pages, streams Claude Haiku via /api/v1/chat with live contest context
 - Directed Output brand layer: new homepage (no redirect), `/process`, `/vs-vibe-coding` pages
-- `BUILD_LOG_POSTS` in `lib/blog.ts` — 5 technical build log posts; `ALL_POSTS` combines with `BLOG_POSTS`
-- Live contest sidebar with vote rankings and vote ticker (feat/directed-output branch)
+- `BUILD_LOG_POSTS` in `lib/blog.ts` — technical build log posts; `ALL_POSTS` combines with `BLOG_POSTS`
+- Live contest sidebar with vote rankings and vote ticker
+- Username handles + onboarding gate (`/onboarding/username`)
+- User profiles at `/profile/[username]` — activity feed, avatar upload, edit modal
+- Prompt-forward voting — second axis (`prompt_score`) separate from `vote_count`; `submit_prompt_vote` RPC; `prompt_votes` table
+- Dynamic OG images at `/api/og/contest/[id]` — edge runtime, ImageResponse
+- Artist application system at `/join?track=artist`
+- `ShareResultButton` — clipboard + native share on archive pages
+- `SignInNudge` — dismissible banner for anon users on active contest pages
+- `ContestNotifyBanner` — email subscribe form on contest + archive pages
+- Artwork detail pages at `/artwork/[id]`
+- Middleware admin protection: unauthenticated → `/signin`, non-admin → `/`
+- `X-Request-Id` forwarded on all API responses via `jsonResponse()` in `lib/logger.ts`
+- Vercel Analytics wired into root layout
 
-**Known gaps (fix in this order for portfolio impact):**
-1. `ArtworkCard.tsx` uses hardcoded hex values in inline styles — should use Tailwind design tokens from tailwind.config.ts
-2. middleware.ts does not redirect unauthenticated requests from `/admin/*` — admin protection is per-route only (each admin route checks session independently)
-3. `requestId` is not forwarded as `X-Request-Id` response header — harder to correlate logs from client errors
-4. Some non-thrown RPC error paths (success: false rows) are not automatically captured by Sentry — manual `captureMessage` needed
-5. Leaderboard rank colours (#2 silver, #3 bronze) use hardcoded hex in the component rather than design tokens
+**Known gaps:**
+
+1. Some non-thrown RPC error paths (success: false rows) are not automatically captured by Sentry — manual `captureMessage` needed in those branches
+2. Sitemap `as const` on ternary (TypeScript error, runtime is fine — low priority)
 
 ---
 
