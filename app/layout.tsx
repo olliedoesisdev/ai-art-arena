@@ -9,6 +9,7 @@ import { Footer } from "@/components/layout/Footer";
 import { NoiseOrbs } from "@/components/layout/NoiseOrbs";
 import { Providers } from "@/components/layout/Providers";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
 const syne = Syne({
@@ -81,6 +82,7 @@ export default async function RootLayout({
           <main style={{ position: "relative", zIndex: 1 }}>{children}</main>
           <Footer />
           <Analytics />
+          <SpeedInsights />
           <Toaster
             position="top-right"
             richColors
