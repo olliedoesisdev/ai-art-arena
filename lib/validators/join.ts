@@ -18,7 +18,7 @@ export type SubscriberInput = z.infer<typeof subscriberSchema>;
 export const artistStep1Schema = z.object({
   name: z.string().min(1, "Name is required").max(80).trim(),
   email: z.string().email("Valid email required").toLowerCase().trim(),
-  location: z.string().max(80).optional().or(z.literal("")),
+  location: z.union([z.string().max(80), z.literal("")]).optional(),
 });
 
 export const artistStep2Schema = z.object({
@@ -36,12 +36,8 @@ export const artistStep2Schema = z.object({
     .array(z.string())
     .min(1, "Select at least one tool"),
   years_using_ai: z.string().min(1, "Please select an option"),
-  portfolio_url: z
-    .string()
-    .url("Must be a valid URL")
-    .optional()
-    .or(z.literal("")),
-  social_handle: z.string().max(60).optional().or(z.literal("")),
+  portfolio_url: z.union([z.string().url("Must be a valid URL"), z.literal("")]).optional(),
+  social_handle: z.union([z.string().max(60), z.literal("")]).optional(),
 });
 
 export const artistStep3Schema = z.object({

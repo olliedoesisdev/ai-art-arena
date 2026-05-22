@@ -44,12 +44,7 @@ export const CreateCommentSchema = z.object({
     .string()
     .min(2, "Name must be at least 2 characters")
     .max(50, "Name must be 50 characters or fewer"),
-  email: z
-    .string()
-    .email("Invalid email address")
-    .max(254)
-    .optional()
-    .or(z.literal("")),
+  email: z.union([z.string().email("Invalid email address").max(254), z.literal("")]).optional(),
   body: z
     .string()
     .min(5, "Comment must be at least 5 characters")

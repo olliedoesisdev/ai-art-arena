@@ -9,7 +9,7 @@ import { z } from "zod";
 const UpdateProfileSchema = z.object({
   display_name: z.string().min(1).max(50).optional(),
   bio: z.string().max(300).optional(),
-  website_url: z.string().url().optional().or(z.literal("")),
+  website_url: z.union([z.string().url(), z.literal("")]).optional(),
   is_public: z.boolean().optional(),
 });
 

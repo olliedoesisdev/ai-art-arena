@@ -32,9 +32,7 @@ function useRelativeTime(dateStr: string): string {
 function CommentCard({ comment }: { comment: CommentHistoryItem }) {
   const timeLabel = useRelativeTime(comment.commented_at);
   const contestPath = comment.contest_type === "photo" ? "photo" : "ai-art";
-  const href = comment.contest_status === "active"
-    ? `/contests/${contestPath}/${comment.contest_id}`
-    : `/archive/${comment.contest_number}`;
+  const href = `/contests/${contestPath}/${comment.contest_id}`;
 
   return (
     <Link href={href} style={{ textDecoration: "none", display: "block" }}>

@@ -1,6 +1,6 @@
 // app/contests/photo/[id]/page.tsx [SERVER]
 import { createClient } from "@/lib/supabase/server";
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { Metadata } from "next";
 import { ContestHeader } from "@/components/contest/ContestHeader";
@@ -75,18 +75,6 @@ export default async function PhotoContestPage({ params }: Props) {
 
   if (contestError || !contest) notFound();
   if (contest.contest_type !== "photo") notFound();
-
-  if (contest.status === "archived") {
-    const { data: active } = await supabase
-      .from("contests")
-      .select("id")
-      .eq("status", "active")
-      .eq("contest_type", "photo")
-      .order("contest_number", { ascending: false })
-      .limit(1)
-      .single();
-    redirect(active ? `/contests/photo/${active.id}` : "/contests");
-  }
 
   let userVotesOnContest = 0;
   let userVotesPerArtwork: Record<string, number> = {};

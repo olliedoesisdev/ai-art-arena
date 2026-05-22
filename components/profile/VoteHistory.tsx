@@ -32,9 +32,7 @@ function useRelativeTime(dateStr: string): string {
 function VoteCard({ vote }: { vote: VoteHistoryItem }) {
   const timeLabel = useRelativeTime(vote.voted_at);
   const contestPath = vote.contest_type === "photo" ? "photo" : "ai-art";
-  const href = vote.contest_status === "active"
-    ? `/contests/${contestPath}/${vote.contest_id}`
-    : `/archive/${vote.contest_number}`;
+  const href = `/contests/${contestPath}/${vote.contest_id}`;
 
   return (
     <Link href={href} style={{ textDecoration: "none", display: "block" }}>
