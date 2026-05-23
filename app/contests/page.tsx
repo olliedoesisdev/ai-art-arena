@@ -343,9 +343,9 @@ export default async function ContestsPage() {
             <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "11px", fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: "var(--color-purple-light)", marginBottom: "12px" }}>
               Enter a contest
             </p>
-            <h2 style={{ fontFamily: "var(--font-syne)", fontWeight: 800, fontSize: "clamp(1.5rem, 3vw, 2rem)", letterSpacing: "-0.03em", color: "var(--color-text)", margin: "0 0 8px", lineHeight: 1.1 }}>
+            <p style={{ fontFamily: "var(--font-syne)", fontWeight: 800, fontSize: "clamp(1.5rem, 3vw, 2rem)", letterSpacing: "-0.03em", color: "var(--color-text)", margin: "0 0 8px", lineHeight: 1.1 }}>
               Submit your work. Win the vote.
-            </h2>
+            </p>
             <p style={{ fontSize: "0.9375rem", color: "var(--color-text-muted)", lineHeight: 1.6, margin: "0 0 28px", maxWidth: "480px" }}>
               Sign in to enter. Photo contests accept real photography. AI art contests accept AI-generated images.
             </p>

@@ -105,7 +105,7 @@ export default function ProcessPage() {
             </h1>
             <p style={{ fontSize: "1.0625rem", color: "var(--color-text-muted)", lineHeight: 1.7, margin: 0 }}>
               Unlike{" "}
-              <Link href="/vs-vibe-coding" style={{ color: "var(--color-purple-light)", textDecoration: "none" }}>
+              <Link href="/vs-vibe-coding" style={{ color: "var(--color-purple-light)", textDecoration: "underline", textDecorationColor: "rgba(167,139,250,0.35)" }}>
                 vibe coding
               </Link>
               , Directed Output is not a tool or a shortcut. It is a discipline
@@ -253,7 +253,7 @@ export default function ProcessPage() {
               }}
             >
               Vibe coding gets you to version one.{" "}
-              <Link href="/" style={{ color: "var(--color-purple-light)", textDecoration: "none" }}>
+              <Link href="/" style={{ color: "var(--color-purple-light)", textDecoration: "underline", textDecorationColor: "rgba(167,139,250,0.35)" }}>
                 Directed Output
               </Link>{" "}
               gets you to something you would actually put your name on.
@@ -334,7 +334,7 @@ export default function ProcessPage() {
               </p>
               <p style={{ fontSize: "0.9375rem", color: "var(--color-text-muted)", margin: 0, lineHeight: 1.6 }}>
                 Every decision behind building AI Art Arena is documented in{" "}
-                <Link href="/blog" style={{ color: "var(--color-purple-light)", textDecoration: "none" }}>
+                <Link href="/blog" style={{ color: "var(--color-purple-light)", textDecoration: "underline", textDecorationColor: "rgba(167,139,250,0.35)" }}>
                   the build log
                 </Link>
                 . The dead ends, the redirects, the fifth iteration that

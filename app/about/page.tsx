@@ -134,7 +134,7 @@ export default function AboutPage() {
             <p style={{ fontSize: "1.0625rem", color: "var(--color-text-muted)", lineHeight: 1.7, margin: 0 }}>
               That shift — from accepting the first response to refusing to stop until
               you genuinely understand the result — is what{" "}
-              <Link href="/process" style={{ color: "var(--color-purple-light)", textDecoration: "none" }}>
+              <Link href="/process" style={{ color: "var(--color-purple-light)", textDecoration: "underline", textDecorationColor: "rgba(167,139,250,0.35)" }}>
                 Directed Output
               </Link>{" "}
               is about.

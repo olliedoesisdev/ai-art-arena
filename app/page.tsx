@@ -148,14 +148,14 @@ export default async function HomePage() {
               behind this project is documented in{" "}
               <Link
                 href="/blog"
-                style={{ color: "var(--color-purple-light)", textDecoration: "none" }}
+                style={{ color: "var(--color-purple-light)", textDecoration: "underline", textDecorationColor: "rgba(167,139,250,0.35)" }}
               >
                 the build log
               </Link>
               . The methodology is at{" "}
               <Link
                 href="/process"
-                style={{ color: "var(--color-purple-light)", textDecoration: "none" }}
+                style={{ color: "var(--color-purple-light)", textDecoration: "underline", textDecorationColor: "rgba(167,139,250,0.35)" }}
               >
                 the refinement loop
               </Link>
@@ -370,7 +370,7 @@ export default async function HomePage() {
               documented. Every line is understood.{" "}
               <Link
                 href="/contests"
-                style={{ color: "var(--color-purple-light)", textDecoration: "none" }}
+                style={{ color: "var(--color-purple-light)", textDecoration: "underline", textDecorationColor: "rgba(167,139,250,0.35)" }}
               >
                 See the project →
               </Link>
