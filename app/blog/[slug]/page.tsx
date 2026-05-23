@@ -31,13 +31,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       publishedTime: post.publishedAt,
       authors: ["Oliver White"],
       tags: post.tags,
-      images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: `${post.title} — Oliver White` }],
+      images: [{ url: `${SITE_URL}/api/og/blog/${slug}`, width: 1200, height: 630, alt: `${post.title} — Oliver White` }],
     },
     twitter: {
       card: "summary_large_image",
       title: post.title,
       description: post.excerpt,
-      images: [`${SITE_URL}/og-logo.svg`],
+      images: [`${SITE_URL}/api/og/blog/${slug}`],
     },
   };
 }
@@ -299,7 +299,7 @@ export default async function BlogPostPage({ params }: Props) {
     description: post.excerpt,
     datePublished: post.publishedAt,
     author: { "@type": "Person", name: "Oliver White", url: SITE_URL },
-    publisher: { "@type": "Organization", name: "AI Art Arena", url: SITE_URL },
+    publisher: { "@type": "Organization", name: "Directed Output", url: SITE_URL },
     url: `${SITE_URL}/blog/${slug}`,
     keywords: post.tags.join(", "),
   };

@@ -28,7 +28,7 @@ export function Footer() {
         }}
       >
         <p style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
-          &copy; {new Date().getFullYear()} AI Art Arena
+          &copy; {new Date().getFullYear()} Directed Output
         </p>
 
         <nav style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
