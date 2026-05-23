@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession, signOut } from "next-auth/react";
+import { signOut } from "next-auth/react";
 
 interface NavLink {
   href: string;
@@ -14,13 +14,11 @@ interface Props {
   navLinks: NavLink[];
   contestHref: string;
   isAdmin: boolean;
+  isLoggedIn: boolean;
+  userName: string | null;
 }
 
-
-export function MobileMenu({ navLinks, contestHref, isAdmin }: Props) {
-  const { data: session } = useSession();
-  const isLoggedIn = !!session?.user;
-  const userName = session?.user?.name ?? session?.user?.email ?? null;
+export function MobileMenu({ navLinks, contestHref, isAdmin, isLoggedIn, userName }: Props) {
 
   const pathname = usePathname();
   const panelRef = useRef<HTMLDivElement>(null);

@@ -21,7 +21,10 @@ export async function Header() {
   ]);
 
   const contestHref = active ? "/contests" : "/archive";
-  const isAdmin = session?.user?.role === "admin";
+  const user = session?.user ?? null;
+  const isAdmin = user?.role === "admin";
+  const isLoggedIn = !!user;
+  const userName = user?.name ?? user?.email ?? null;
 
   const NAV_LINKS = [
     { href: "/", label: "Home" },
@@ -85,7 +88,7 @@ export async function Header() {
         {/* Right side: auth actions (desktop) + Vote CTA + mobile hamburger */}
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <div className="nav-links" style={{ gap: "12px" }}>
-            <HeaderAuth />
+            <HeaderAuth user={user} />
           </div>
 
           <Link
@@ -111,6 +114,8 @@ export async function Header() {
             navLinks={NAV_LINKS}
             contestHref={contestHref}
             isAdmin={isAdmin}
+            isLoggedIn={isLoggedIn}
+            userName={userName}
           />
         </div>
       </div>

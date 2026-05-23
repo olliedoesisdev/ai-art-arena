@@ -2,16 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useSession, signOut } from "next-auth/react";
+import { signOut } from "next-auth/react";
 
-export function HeaderAuth() {
-  const { data: session, status } = useSession();
+interface Props {
+  user: { name?: string | null; email?: string | null; image?: string | null; role?: string } | null;
+}
 
-  // Not yet resolved — render nothing to avoid layout shift
-  if (status === "loading") return null;
-
+export function HeaderAuth({ user }: Props) {
   // Logged out — single "Sign in" link
-  if (!session?.user) {
+  if (!user) {
     return (
       <Link
         href="/signin"
@@ -32,9 +31,9 @@ export function HeaderAuth() {
     );
   }
 
-  const isAdmin = session.user.role === "admin";
-  const avatarSrc = session.user.image ?? null;
-  const displayName = session.user.name ?? session.user.email ?? "User";
+  const isAdmin = user.role === "admin";
+  const avatarSrc = user.image ?? null;
+  const displayName = user.name ?? user.email ?? "User";
   const initial = displayName.charAt(0).toUpperCase();
 
   const Avatar = (
