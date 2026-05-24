@@ -9,7 +9,7 @@ import { SITE_URL } from "@/lib/site";
 import { ShareResultButton } from "@/components/archive/ShareResultButton";
 import { ContestNotifyBanner } from "@/components/contest/ContestNotifyBanner";
 
-export const revalidate = 3600;
+export const revalidate = 0;
 
 type Props = { params: Promise<{ week: string }> };
 
