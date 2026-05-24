@@ -11,10 +11,10 @@ import { ContestNotifyBanner } from "@/components/contest/ContestNotifyBanner";
 
 export const revalidate = 3600;
 
-type Props = { params: { week: string } };
+type Props = { params: Promise<{ week: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const week = params.week;
+  const { week } = await params;
   const supabase = createPublicClient();
 
   const { data: contest } = await supabase
@@ -68,7 +68,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ArchiveWeekPage({ params }: Props) {
-  const week = parseInt(params.week, 10);
+  const { week: weekStr } = await params;
+  const week = parseInt(weekStr, 10);
   if (isNaN(week)) notFound();
 
   const supabase = createPublicClient();
