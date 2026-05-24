@@ -31,7 +31,7 @@ export default async function ArchivePage() {
 
   const { data: contests } = await supabase
     .from("contests")
-    .select("id, contest_number, start_date, end_date, status, artwork_count, created_at, updated_at, artworks(id, image_url, title, vote_count, contest_id, prompt, created_at, updated_at)")
+    .select("id, contest_number, contest_type, start_date, end_date, status, artwork_count, created_at, updated_at, artworks(id, image_url, title, vote_count, contest_id, prompt, created_at, updated_at)")
     .eq("status", "archived")
     .order("contest_number", { ascending: false });
 

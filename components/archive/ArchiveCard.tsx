@@ -11,9 +11,12 @@ interface ArchiveCardProps {
 export function ArchiveCard({ contest, priority = false }: ArchiveCardProps) {
   const winner = contest.artworks?.slice().sort((a, b) => b.vote_count - a.vote_count)[0];
   const totalVotes = contest.artworks?.reduce((sum, a) => sum + a.vote_count, 0) ?? 0;
+  const contestPath = contest.contest_type === "photo"
+    ? `/contests/photo/${contest.id}`
+    : `/contests/ai-art/${contest.id}`;
 
   return (
-    <Link href={`/archive/${contest.contest_number}`} style={{ textDecoration: "none", display: "block" }}>
+    <Link href={contestPath} style={{ textDecoration: "none", display: "block" }}>
       <article
         className="group"
         style={{
