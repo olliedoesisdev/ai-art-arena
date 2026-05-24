@@ -15,6 +15,7 @@ interface LastWinnerProps {
 
 export function LastWinner({ artwork, contestNumber, contestType }: LastWinnerProps) {
   const typePath = contestType === "photo" ? "photo" : "ai-art";
+  const contestPath = `/contests/${typePath}/${artwork.contest_id}`;
   return (
     <section style={{ paddingBottom: "100px" }}>
       <div className="shell">
@@ -32,7 +33,7 @@ export function LastWinner({ artwork, contestNumber, contestType }: LastWinnerPr
         </h2>
 
         <Link
-          href={`/archive/${contestNumber}`}
+          href={contestPath}
           style={{ textDecoration: "none", display: "block" }}
         >
           <div
