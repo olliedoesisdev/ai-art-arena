@@ -839,6 +839,14 @@ Referrer-Policy: strict-origin-when-cross-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
 ```
 
+**CSP allowed origins** — when adding a new third-party service, update the relevant directive in `middleware.ts` AND document it here:
+
+- `connect-src`: Supabase, Upstash, Sentry, Google Analytics, GTM, DoubleClick (`stats.g.doubleclick.net` — loaded automatically by GTM)
+- `script-src`: GTM, Google Analytics (nonce-gated)
+- `img-src`: Supabase storage, GitHub avatars, GTM, Google Analytics
+- `font-src`: Google Fonts CDN
+- `worker-src`: `blob:` — required for Next.js chunk workers
+
 **CSP nonce flow** — middleware generates a per-request nonce and sets it as `x-nonce` header. The root layout reads this header and passes the nonce to inline scripts. Never hardcode `'unsafe-inline'` as the sole script-src — the nonce is the mechanism.
 
 ```typescript
