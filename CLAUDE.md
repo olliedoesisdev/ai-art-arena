@@ -1,7 +1,7 @@
 # CLAUDE.md — AI Art Arena
 # Machine-readable context file. Read this ENTIRE file before writing any code.
 # This file is the source of truth. If a conversation conflicts with this file, this file wins.
-# Last updated: 2026-05-23
+# Last updated: 2026-05-25
 
 ---
 
@@ -1057,12 +1057,115 @@ Local dev: `.env.local` — never commit this file.
 - Never change nav labels without updating Section 3 of this file
 - Never use apostrophes in JSX text or component string values
 - Never use a CDN link tag for fonts — always next/font/google
-- Never hard-code hex values in components — always use Tailwind tokens from tailwind.config.ts
+- Never hard-code hex values in components — always use CSS custom properties from globals.css (`var(--color-*)`)
+- Never write repeated inline link styles — use `.link-inline` from globals.css for inline body links
 - Never instantiate Resend at module top level — always inside the handler function
 
 ---
 
-## 24. SEO AND AEO REQUIREMENTS
+## 24. CSS ARCHITECTURE AND UTILITY CLASSES
+
+All design tokens are CSS custom properties in `app/globals.css` under `@theme {}`. This is the single source of truth — not `tailwind.config.ts` (which does not exist).
+
+**Token naming convention:**
+
+- `--color-bg-*` — page and surface backgrounds
+- `--color-border-*` — border styles (subtle, mid, strong)
+- `--color-purple-*` — primary accent and its alpha variants
+- `--color-text-*` — text hierarchy (default, muted, dim)
+- `--color-status-*` — success / error / warning, each with `-dim` and `-border` variants
+- `--color-rank-*` — leaderboard gold/silver/bronze
+- `--color-card-accent-*` — cycled artwork card accents (0–5) with `-border`, `-shadow`, `-dim` variants
+- `--color-stack-*-icon` / `-hover` — about page stack card hover states
+- `--color-join-*` — artist application page warm palette (self-contained)
+- `--color-profile-*` — profile page specific tokens
+
+**Rules:**
+
+- Always use `var(--color-*)` — never hardcode hex or rgba values in components
+- Alpha variants that repeat (e.g. `rgba(167,139,250,0.35)`) belong in globals.css as a named token or utility class, not inline
+- New tokens go in `globals.css` — add them to the correct named group with a comment
+- Adding a token that does not fit an existing group: add a new comment-labelled group in `globals.css`
+
+**Established utility classes in globals.css:**
+
+| Class | Purpose |
+| --- | --- |
+| `.shell` | Max-width wrapper (1140px, centred, responsive padding) |
+| `.animate-page` | Page entrance animation (opacity + translateY, 0.35s) |
+| `.animate-card` | Card entrance animation (staggered via `--card-delay`) |
+| `.animate-slide-down` | Slide-down for vote alerts |
+| `.link-inline` | Inline body link style — `color: purple-light`, underline with 35% alpha tint |
+| `.grid-stats` | Responsive 3-col stats grid |
+| `.grid-2` / `.grid-3` | Responsive 2 and 3-col content grids |
+| `.grid-about` / `.grid-about-reverse` | About page sidebar layouts |
+| `.grid-artwork-detail` | Artwork detail page image + sidebar |
+| `.grid-comment-fields` | 2-col comment name/email fields |
+| `.nav-links` / `.nav-mobile-btn` | Nav desktop/mobile visibility toggles |
+| `.admin-grid` / `.admin-sidebar` / `.admin-mobile-nav` | Admin layout |
+| `.blog-post-row` | Blog index row hover (border + background) |
+| `.photo-contest-card` | Photo contest card hover border |
+| `.stack-card` | About page stack card hover (uses `--card-hover-border` CSS var) |
+| `.vote-ticker-track` | Marquee ticker animation |
+| `.contest-grid-texture` | Fixed grid texture overlay on contest pages |
+
+**When to add a new utility class vs inline style:**
+
+- Repeated identical style across 2+ components → utility class in globals.css
+- Hover/focus/active states that cannot be expressed in inline styles → utility class
+- One-off layout or unique component style → inline style is fine
+
+---
+
+## 25. INTERNAL LINKING STANDARDS
+
+Every page must have at least one outbound link to another section of the site. No dead ends.
+
+**Canonical link map — maintained here, enforced in code:**
+
+| Page | Must link to |
+| --- | --- |
+| `/` | `/blog`, `/process`, `/contests`, `/about` |
+| `/about` | `/process`, `/contests`, `/blog` |
+| `/blog` | `/blog/[slug]` per post |
+| `/blog/[slug]` | `/blog` (back), `/about` (footer), `/contests` or `/archive` (PlatformStrip) |
+| `/process` | `/vs-vibe-coding`, `/blog` |
+| `/vs-vibe-coding` | `/process`, `/blog` |
+| `/contests` | `/contests/[type]/[id]` per contest |
+| `/contests/[type]/[id]` | `/archive` (results), `/contests` (back) |
+| `/archive` | `/contests/[type]/[id]` per card |
+| `/archive/[week]` | `/archive` (back), active contest (CTA strip, conditional) |
+| `/leaderboard` | `/contests` (vote CTA), `/blog` (build log) |
+| `/artwork/[id]` | Contest page it belongs to |
+| `/profile/[username]` | Artwork and contest pages via activity feed |
+
+**CTA strip pattern** — used on dead-end pages to route users back into the funnel:
+
+```tsx
+// Purple dim background, border-mid border, flex row, wraps on mobile
+// Left: label (DM Mono uppercase, purple-light) + description (text-muted)
+// Right: primary button → /contests, optional secondary → /blog
+// See /leaderboard and /archive/[week] for reference implementations
+```
+
+**Inline body links** — always use `.link-inline` class, never inline styles:
+
+```tsx
+<Link href="/about" className="link-inline">Oliver White</Link>
+```
+
+**Featured posts on homepage** — homepage reads `ALL_POSTS.filter((p) => p.featured)`. To feature a post, add `featured: true` to its entry in either `BLOG_POSTS` or `BUILD_LOG_POSTS` in `lib/blog.ts`. The homepage falls back to `ALL_POSTS.slice(0, 3)` if nothing is featured.
+
+**When adding a new page:**
+
+1. Add it to the link map table above
+2. Identify which existing pages should link to it and add those links
+3. Ensure the new page itself links to at least one other page
+4. Update `app/sitemap.ts` to include the new route
+
+---
+
+## 26. SEO AND AEO REQUIREMENTS
 
 **This is critical. Every page must have all of these.**
 
