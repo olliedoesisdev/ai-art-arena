@@ -535,6 +535,17 @@ After first GitHub sign-in, run in Supabase SQL Editor:
 UPDATE users SET role = 'admin' WHERE email = 'your@email.com';
 ```
 
+**Three Supabase clients — use the right one:**
+
+| Client | Import | When to use |
+| --- | --- | --- |
+| `createClient()` | `@/lib/supabase/server` | Server Components and API routes that need the authenticated user's session (reads RLS policies with user context) |
+| `createPublicClient()` | `@/lib/supabase/server` | Server Components using ISR (`revalidate > 0`) — no cookie access, safe for shared cache |
+| `createBrowserClient()` | `@/lib/supabase/client` | Client Components only — browser-side, used for Realtime subscriptions |
+| `createAdminClient()` | `@/lib/supabase/server` | API routes that need service role (bypasses RLS) — admin operations only |
+
+Never use `createAdminClient()` in a Server Component. Never use `createBrowserClient()` in a Server Component or API route.
+
 ---
 
 ## 7. REQUIRED DATABASE INDEXES
@@ -631,6 +642,30 @@ Derives contest_id from artwork_id. Checks artwork exists and contest is active.
 ## 9. API ROUTES
 
 All routes under `/api/v1/`. Never `/api/`.
+
+**Every API route must use `jsonResponse()` from `lib/logger.ts`** — never use `NextResponse.json()` directly. `jsonResponse()` automatically attaches the `X-Request-Id` header to every response for distributed tracing.
+
+```typescript
+import { logger, generateRequestId, jsonResponse } from "@/lib/logger";
+
+export async function POST(req: Request) {
+  const requestId = generateRequestId();
+  // ... logic ...
+  return jsonResponse(requestId, { success: true }, { status: 200 });
+}
+```
+
+**RPC error code → HTTP status mapping** — when an RPC returns `success: false`, map `error_code` to an HTTP status using a local record. Unexpected codes fall through to 500 and must be captured manually with `Sentry.captureMessage()`:
+
+```typescript
+const ERROR_MAP: Record<string, { status: number; error: string }> = {
+  ALREADY_VOTED:      { status: 409, error: "You have already voted in this contest" },
+  CONTEST_NOT_ACTIVE: { status: 400, error: "Contest is not active" },
+  ARTWORK_NOT_FOUND:  { status: 404, error: "Artwork not found" },
+};
+```
+
+**Auth failure is silent, not a thrown error** — `auth()` is wrapped in try-catch; a missing or invalid session sets user/email to null and the request continues as anonymous. This is intentional — anonymous voting is supported.
 
 ### POST /api/v1/vote
 
@@ -796,12 +831,32 @@ UPDATE users SET role = 'admin' WHERE email = 'your@email.com';
 
 **Middleware security headers (middleware.ts):**
 ```
-Content-Security-Policy
+Content-Security-Policy  (nonce-based — see below)
 X-Frame-Options: DENY
 X-Content-Type-Options: nosniff
-Strict-Transport-Security: max-age=63072000
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
 ```
+
+**CSP nonce flow** — middleware generates a per-request nonce and sets it as `x-nonce` header. The root layout reads this header and passes the nonce to inline scripts. Never hardcode `'unsafe-inline'` as the sole script-src — the nonce is the mechanism.
+
+```typescript
+// middleware.ts — generated per request
+const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+res.headers.set("x-nonce", nonce);
+// CSP uses: script-src 'nonce-${nonce}' 'unsafe-inline' ...
+```
+
+In development only, `'unsafe-eval'` is added to `script-src` to support hot reload. This does NOT apply in production.
+
+**Onboarding exempt paths** — middleware redirects logged-in users without a username to `/onboarding/username`. The following path prefixes bypass this gate (edit `ONBOARDING_EXEMPT` in `middleware.ts` when adding new public API routes or static paths):
+
+```text
+/onboarding, /api/, /signin, /signup, /auth, /_next, /favicon, /og-image, /robots, /sitemap, /audit
+```
+
+**Admin guard** — `/admin/*` routes check `session.user.role === "admin"`. Unauthenticated → redirect to `/signin?callbackUrl=...`. Authenticated but not admin → redirect to `/`.
 
 **IP hashing in `lib/utils.ts`:**
 ```typescript
@@ -831,6 +886,25 @@ Rules:
 - ISR not SSR for contest pages
 - Minimize Client Components — every use client adds to the JS bundle
 - Fonts loaded via `next/font/google` — never a `<link>` tag in the HTML
+
+**ISR `revalidate` values — use these specific values, nothing else:**
+
+| Value | Use case |
+| --- | --- |
+| `0` | Admin pages, real-time data — no caching |
+| `60` | Homepage, contest pages, leaderboard — fresh enough for live vote counts |
+| `3600` | Archive pages, blog posts — content rarely changes |
+| `false` (omit) | Fully static pages with no dynamic data (e.g. `/join`, `/process`) |
+
+**`revalidatePath` after mutations** — after any write that affects a page, revalidate all URL patterns that could show stale data. For votes, always revalidate both contest type paths since the contest type isn't always known at call time:
+
+```typescript
+revalidatePath(`/contests/ai-art/${contestId}`);
+revalidatePath(`/contests/photo/${contestId}`);
+revalidatePath(`/`); // homepage stats
+```
+
+**`serverExternalPackages`** — packages that must run in Node.js (not the Edge runtime) are listed in `next.config.ts` under `serverExternalPackages`. Current list: `["pino", "pino-pretty", "sharp"]`. Add any new server-only native module here or it will fail to bundle.
 
 ---
 
