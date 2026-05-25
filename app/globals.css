@@ -340,6 +340,13 @@ h1, h2 {
   .grid-about-reverse { grid-template-columns: 1fr 240px; gap: 64px; }
 }
 
+/* ── Inline body link ────────────────────────────────────── */
+.link-inline {
+  color: var(--color-purple-light);
+  text-decoration: underline;
+  text-decoration-color: rgba(167, 139, 250, 0.35);
+}
+
 /* ── Blog post row hover ─────────────────────────────────── */
 .blog-post-row {
   transition: border-color 0.2s, background 0.2s;

@@ -146,18 +146,16 @@ export default async function HomePage() {
             >
               AI-assisted development done with intention. Every decision
               behind this project is documented in{" "}
-              <Link
-                href="/blog"
-                style={{ color: "var(--color-purple-light)", textDecoration: "underline", textDecorationColor: "rgba(167,139,250,0.35)" }}
-              >
+              <Link href="/blog" className="link-inline">
                 the build log
               </Link>
               . The methodology is at{" "}
-              <Link
-                href="/process"
-                style={{ color: "var(--color-purple-light)", textDecoration: "underline", textDecorationColor: "rgba(167,139,250,0.35)" }}
-              >
+              <Link href="/process" className="link-inline">
                 the refinement loop
+              </Link>
+              . Built by{" "}
+              <Link href="/about" className="link-inline">
+                Oliver White
               </Link>
               .
             </p>
@@ -232,7 +230,7 @@ export default async function HomePage() {
               <div
                 style={{
                   background: "var(--color-status-error-dim)",
-                  border: "1px solid rgba(248,113,113,0.15)",
+                  border: "1px solid var(--color-status-error-border)",
                   borderRadius: "14px",
                   padding: "28px",
                 }}
@@ -280,7 +278,7 @@ export default async function HomePage() {
               <div
                 style={{
                   background: "var(--color-status-success-dim)",
-                  border: "1px solid rgba(52,211,153,0.15)",
+                  border: "1px solid var(--color-status-success-border)",
                   borderRadius: "14px",
                   padding: "28px",
                 }}
@@ -368,10 +366,7 @@ export default async function HomePage() {
               AI Art Arena is a live voting contest platform built entirely
               through the Directed Output process. Every decision is
               documented. Every line is understood.{" "}
-              <Link
-                href="/contests"
-                style={{ color: "var(--color-purple-light)", textDecoration: "underline", textDecorationColor: "rgba(167,139,250,0.35)" }}
-              >
+              <Link href="/contests" className="link-inline">
                 See the project →
               </Link>
             </p>

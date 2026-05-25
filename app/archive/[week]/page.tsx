@@ -74,14 +74,26 @@ export default async function ArchiveWeekPage({ params }: Props) {
 
   const supabase = createPublicClient();
 
-  const { data: contest, error } = await supabase
-    .from("contests")
-    .select("id, contest_number, contest_type, start_date, end_date, status, artworks(id, title, image_url, vote_count, prompt)")
-    .eq("contest_number", week)
-    .eq("status", "archived")
-    .single();
+  const [{ data: contest, error }, { data: activeContests }] = await Promise.all([
+    supabase
+      .from("contests")
+      .select("id, contest_number, contest_type, start_date, end_date, status, artworks(id, title, image_url, vote_count, prompt)")
+      .eq("contest_number", week)
+      .eq("status", "archived")
+      .single(),
+    supabase
+      .from("contests")
+      .select("id, contest_type")
+      .eq("status", "active")
+      .limit(1),
+  ]);
 
   if (error || !contest) notFound();
+
+  const activeContest = activeContests?.[0] ?? null;
+  const activeContestPath = activeContest
+    ? (activeContest.contest_type === "photo" ? `/contests/photo/${activeContest.id}` : `/contests/ai-art/${activeContest.id}`)
+    : null;
 
   const contestType = contest.contest_type as "ai_art" | "photo";
   const contestPath = contestType === "photo"
@@ -395,6 +407,38 @@ export default async function ArchiveWeekPage({ params }: Props) {
             );
           })}
         </div>
+
+        {activeContestPath && (
+          <div
+            style={{
+              margin: "40px 0 0",
+              padding: "20px 24px",
+              background: "var(--color-purple-dim)",
+              border: "1px solid var(--color-border-mid)",
+              borderRadius: "14px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: "16px",
+            }}
+          >
+            <div>
+              <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "10px", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-purple-light)", margin: "0 0 4px" }}>
+                Voting is live
+              </p>
+              <p style={{ fontSize: "0.9375rem", color: "var(--color-text-muted)", margin: 0 }}>
+                A new contest is open. Cast your vote and shape the next result.
+              </p>
+            </div>
+            <Link
+              href={activeContestPath}
+              style={{ display: "inline-flex", alignItems: "center", background: "var(--color-purple)", color: "#fff", fontFamily: "var(--font-syne)", fontSize: "0.875rem", fontWeight: 700, padding: "10px 20px", borderRadius: "100px", textDecoration: "none", letterSpacing: "-0.01em", whiteSpace: "nowrap" }}
+            >
+              Vote now →
+            </Link>
+          </div>
+        )}
 
         <ContestNotifyBanner />
 

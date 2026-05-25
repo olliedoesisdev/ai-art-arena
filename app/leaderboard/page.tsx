@@ -1,4 +1,5 @@
-﻿import { createPublicClient } from "@/lib/supabase/server";
+﻿import Link from "next/link";
+import { createPublicClient } from "@/lib/supabase/server";
 import { SITE_URL } from "@/lib/site";
 import { LeaderboardList } from "@/components/leaderboard/LeaderboardList";
 import { LeaderboardFeatured } from "@/components/leaderboard/LeaderboardFeatured";
@@ -145,9 +146,43 @@ export default async function LeaderboardPage() {
           )}
         </section>
 
-        <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "11px", color: "var(--color-text-muted)", margin: "0", letterSpacing: "0.04em" }}>
-          Built by Oliver White
-        </p>
+        <div
+          style={{
+            marginTop: "64px",
+            padding: "24px 28px",
+            background: "var(--color-bg-surface)",
+            border: "1px solid var(--color-border-subtle)",
+            borderRadius: "14px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "16px",
+          }}
+        >
+          <div>
+            <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "10px", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-purple-light)", margin: "0 0 4px" }}>
+              Want to vote?
+            </p>
+            <p style={{ fontSize: "0.9375rem", color: "var(--color-text-muted)", margin: 0 }}>
+              The next contest is open. Cast your vote and shape the leaderboard.
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+            <Link
+              href="/contests"
+              style={{ display: "inline-flex", alignItems: "center", background: "var(--color-purple)", color: "#fff", fontFamily: "var(--font-syne)", fontSize: "0.875rem", fontWeight: 700, padding: "10px 20px", borderRadius: "100px", textDecoration: "none", letterSpacing: "-0.01em", whiteSpace: "nowrap" }}
+            >
+              Vote now →
+            </Link>
+            <Link
+              href="/blog"
+              style={{ display: "inline-flex", alignItems: "center", color: "var(--color-text-muted)", fontFamily: "var(--font-dm-mono)", fontSize: "0.8125rem", padding: "10px 20px", borderRadius: "100px", textDecoration: "none", border: "1px solid var(--color-border-subtle)", whiteSpace: "nowrap" }}
+            >
+              Read the build log →
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );
