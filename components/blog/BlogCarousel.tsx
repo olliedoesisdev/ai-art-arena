@@ -5,15 +5,20 @@ import Link from "next/link";
 import type { BlogPost } from "@/lib/blog";
 
 const TAG_TEXT: Record<string, string> = {
-  "PostgreSQL": "#34d399", "Supabase": "#34d399", "Next.js": "#a78bfa",
-  "App Router": "#a78bfa", "Architecture": "#a78bfa", "Performance": "#06b6d4",
-  "Security": "#f87171", "CSP": "#f87171", "Redis": "#fbbf24", "Upstash": "#fbbf24",
-  "Rate Limiting": "#fbbf24", "TypeScript": "#60a5fa", "Zod": "#60a5fa",
-  "NextAuth": "#f472b6", "Authentication": "#f472b6", "Inngest": "#84cc16",
-  "Serverless": "#84cc16", "Vercel": "#eeeeff", "Observability": "#a78bfa",
-  "Pino": "#a78bfa", "Concurrency": "#f87171", "RLS": "#34d399",
-  "API Design": "#06b6d4", "Validation": "#60a5fa", "Logging": "#a78bfa",
-  "Background Jobs": "#84cc16", "Core Web Vitals": "#06b6d4",
+  "PostgreSQL": "var(--tag-text-green)", "Supabase": "var(--tag-text-green)",
+  "Next.js": "var(--tag-text-purple)", "App Router": "var(--tag-text-purple)",
+  "Architecture": "var(--tag-text-purple)", "Performance": "var(--tag-text-cyan)",
+  "Security": "var(--tag-text-red)", "CSP": "var(--tag-text-red)",
+  "Redis": "var(--tag-text-amber)", "Upstash": "var(--tag-text-amber)",
+  "Rate Limiting": "var(--tag-text-amber)", "TypeScript": "var(--tag-text-blue)",
+  "Zod": "var(--tag-text-blue)", "NextAuth": "var(--tag-text-pink)",
+  "Authentication": "var(--tag-text-pink)", "Inngest": "var(--tag-text-lime)",
+  "Serverless": "var(--tag-text-lime)", "Vercel": "var(--tag-text-white)",
+  "Observability": "var(--tag-text-purple)", "Pino": "var(--tag-text-purple)",
+  "Concurrency": "var(--tag-text-red)", "RLS": "var(--tag-text-green)",
+  "API Design": "var(--tag-text-cyan)", "Validation": "var(--tag-text-blue)",
+  "Logging": "var(--tag-text-purple)", "Background Jobs": "var(--tag-text-lime)",
+  "Core Web Vitals": "var(--tag-text-cyan)", "Deployment": "var(--tag-text-white)",
 };
 
 interface Props {

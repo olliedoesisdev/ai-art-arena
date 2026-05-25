@@ -129,6 +129,26 @@
   --color-stack-red-hover:           rgba(248, 113, 113, 0.314);
   --color-stack-purple-pale-icon:    rgba(196, 181, 253, 0.094);
   --color-stack-purple-pale-hover:   rgba(196, 181, 253, 0.314);
+
+  /* ── Blog tag chip colours ───────────────────────────────── */
+  --tag-bg-green:      rgba(52, 211, 153, 0.12);
+  --tag-bg-purple:     rgba(139, 92, 246, 0.12);
+  --tag-bg-cyan:       rgba(6, 182, 212, 0.12);
+  --tag-bg-red:        rgba(248, 113, 113, 0.12);
+  --tag-bg-amber:      rgba(251, 191, 36, 0.12);
+  --tag-bg-blue:       rgba(59, 130, 246, 0.12);
+  --tag-bg-pink:       rgba(244, 114, 182, 0.12);
+  --tag-bg-lime:       rgba(132, 204, 22, 0.12);
+  --tag-bg-white:      rgba(255, 255, 255, 0.08);
+  --tag-text-green:    #34d399;
+  --tag-text-purple:   #a78bfa;
+  --tag-text-cyan:     #06b6d4;
+  --tag-text-red:      #f87171;
+  --tag-text-amber:    #fbbf24;
+  --tag-text-blue:     #60a5fa;
+  --tag-text-pink:     #f472b6;
+  --tag-text-lime:     #84cc16;
+  --tag-text-white:    #eeeeff;
 }
 
 /* ── Base ────────────────────────────────────────────────── */

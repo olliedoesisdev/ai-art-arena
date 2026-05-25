@@ -46,12 +46,13 @@ export default withSentryConfig(nextConfig, {
     disable: !process.env.SENTRY_AUTH_TOKEN,
   },
 
-  // Tree-shake Sentry debug code from client bundle
-  disableLogger: true,
-
-  // Auto-instrument Next.js server actions and API routes
-  autoInstrumentServerFunctions: true,
-  autoInstrumentMiddleware: false,
+  webpack: {
+    // Tree-shake Sentry debug code from client bundle
+    treeshake: { removeDebugLogging: true },
+    // Auto-instrument Next.js server actions and API routes
+    autoInstrumentServerFunctions: true,
+    autoInstrumentMiddleware: false,
+  },
 
   // Tunnel browser errors through /monitoring to bypass ad blockers
   tunnelRoute: "/monitoring",
