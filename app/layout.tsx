@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Syne, DM_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { SITE_URL } from "@/lib/site";
-import { Toaster } from "sonner";
+import { ToasterClient } from "@/components/layout/ToasterClient";
 import Script from "next/script";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -83,17 +83,7 @@ export default async function RootLayout({
           <Footer />
           <Analytics />
           <SpeedInsights />
-          <Toaster
-            position="top-right"
-            richColors
-            toastOptions={{
-              style: {
-                background: "var(--color-bg-surface)",
-                border: "1px solid var(--color-border-mid)",
-                color: "var(--color-text)",
-              },
-            }}
-          />
+          <ToasterClient />
         </Providers>
       </body>
     </html>

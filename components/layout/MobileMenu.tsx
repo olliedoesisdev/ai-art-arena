@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
+import { signOutAction } from "@/app/actions/auth";
 
 interface NavLink {
   href: string;
@@ -223,25 +223,24 @@ export function MobileMenu({ navLinks, contestHref, isAdmin, isLoggedIn, userNam
               </Link>
 
               {isLoggedIn ? (
-                <button
-                  onClick={() => {
-                    setOpen(false);
-                    signOut({ callbackUrl: "/" });
-                  }}
-                  style={{
-                    width: "100%",
-                    padding: "11px",
-                    background: "transparent",
-                    border: "1px solid rgba(248,113,113,0.2)", /* status-error at 20% — no alpha token */
-                    borderRadius: "8px",
-                    fontSize: "0.875rem",
-                    fontWeight: 500,
-                    color: "var(--color-status-error)",
-                    cursor: "pointer",
-                  }}
-                >
-                  Sign out
-                </button>
+                <form action={signOutAction} style={{ width: "100%" }}>
+                  <button
+                    type="submit"
+                    style={{
+                      width: "100%",
+                      padding: "11px",
+                      background: "transparent",
+                      border: "1px solid rgba(248,113,113,0.2)", /* status-error at 20% — no alpha token */
+                      borderRadius: "8px",
+                      fontSize: "0.875rem",
+                      fontWeight: 500,
+                      color: "var(--color-status-error)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Sign out
+                  </button>
+                </form>
               ) : (
                 <Link
                   href="/signin"

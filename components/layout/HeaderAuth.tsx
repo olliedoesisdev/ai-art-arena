@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { signOut } from "next-auth/react";
+import { signOutAction } from "@/app/actions/auth";
 
 interface Props {
   user: { name?: string | null; email?: string | null; image?: string | null; role?: string } | null;
@@ -84,7 +84,7 @@ export function HeaderAuth({ user }: Props) {
         >
           Dashboard
         </Link>
-        <form action={() => signOut({ callbackUrl: "/" })}>
+        <form action={signOutAction}>
           <button
             type="submit"
             style={{
@@ -110,7 +110,7 @@ export function HeaderAuth({ user }: Props) {
       <Link href="/profile/me" title="My Profile" style={{ display: "flex", textDecoration: "none" }}>
         {Avatar}
       </Link>
-      <form action={() => signOut({ callbackUrl: "/" })}>
+      <form action={signOutAction}>
         <button
           type="submit"
           style={{
