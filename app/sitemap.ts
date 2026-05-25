@@ -11,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [{ data: contests }, { data: active }] = await Promise.all([
     supabase
       .from("contests")
-      .select("contest_number, created_at")
+      .select("id, contest_type, end_date")
       .eq("status", "archived")
       .order("contest_number", { ascending: false }),
     supabase
@@ -23,8 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   const archiveUrls: MetadataRoute.Sitemap = (contests ?? []).map((c) => ({
-    url: `${BASE}/archive/${c.contest_number}`,
-    lastModified: new Date(c.created_at),
+    url: `${BASE}/contests/${c.contest_type === "photo" ? "photo" : "ai-art"}/${c.id}`,
+    lastModified: new Date(c.end_date),
     changeFrequency: "never",
     priority: 0.6,
   }));
@@ -55,7 +55,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/leaderboard`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.7 },
     { url: `${BASE}/blog`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.7 },
     ...blogUrls,
-{ url: `${BASE}/join`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.5 },
+    { url: `${BASE}/join`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.5 },
     { url: `${BASE}/signin`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.3 },
     { url: `${BASE}/privacy`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.3 },
     { url: `${BASE}/terms`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.3 },
