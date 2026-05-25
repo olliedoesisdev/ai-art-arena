@@ -19,14 +19,14 @@ export const metadata: Metadata = {
     description: "All active voting contests on AI Art Arena.",
     url: `${SITE_URL}/contests`,
     siteName: "Directed Output",
-    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "AI Art Arena Contests" }],
+    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "AI Art Arena Contests" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Contests — AI Art Arena",
     description: "All active voting contests on AI Art Arena.",
-    images: [`${SITE_URL}/og-logo.svg`],
+    images: [`${SITE_URL}/og-image.png`],
   },
 };
 
@@ -312,6 +312,7 @@ export default async function ContestsPage() {
   const supabase = createPublicClient();
   const session = await auth();
 
+  // eslint-disable-next-line react-hooks/purity
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
   const [{ data: contests }, { data: previewContests }, { data: upcomingContests }, { count: recentVotes }] = await Promise.all([
@@ -536,7 +537,7 @@ export default async function ContestsPage() {
               </span>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "16px" }}>
-              {allPreview.map((contest, i) => (
+              {allPreview.map((contest) => (
                 <ContestCard key={contest.id} contest={contest} priority={false} isPreview />
               ))}
             </div>

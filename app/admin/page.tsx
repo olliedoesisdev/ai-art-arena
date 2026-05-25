@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 
 export const metadata = { title: "Admin — AI Art Arena" };
-export const revalidate = 120;
+export const revalidate = 0;
 
 const card: React.CSSProperties = {
   background: "var(--color-bg-surface)",

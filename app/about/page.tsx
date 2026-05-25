@@ -15,14 +15,14 @@ export const metadata: Metadata = {
       "Self-taught developer who started with vibe coding, hit the wall every vibe coder eventually hits, and built a methodology to get past it.",
     url: `${SITE_URL}/about`,
     siteName: "Directed Output",
-    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "Oliver White — Directed Output" }],
+    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "Oliver White — Directed Output" }],
     type: "profile",
   },
   twitter: {
     card: "summary_large_image",
     title: "About — Oliver White — Directed Output",
     description: "Self-taught developer who started with vibe coding, hit the wall every vibe coder eventually hits, and built a methodology to get past it.",
-    images: [`${SITE_URL}/og-logo.svg`],
+    images: [`${SITE_URL}/og-image.png`],
   },
 };
 

@@ -31,7 +31,7 @@ export function ReactionBar({ commentId, initialCounts }: Props) {
     // Optimistic update
     setActiveSet((prev) => {
       const next = new Set(prev);
-      wasActive ? next.delete(emoji) : next.add(emoji);
+      if (wasActive) { next.delete(emoji); } else { next.add(emoji); }
       return next;
     });
     setCounts((prev) => ({
@@ -51,14 +51,14 @@ export function ReactionBar({ commentId, initialCounts }: Props) {
         setCounts(data.counts);
         setActiveSet((prev) => {
           const next = new Set(prev);
-          data.reacted ? next.add(emoji) : next.delete(emoji);
+          if (data.reacted) { next.add(emoji); } else { next.delete(emoji); }
           return next;
         });
       } else {
         // Revert
         setActiveSet((prev) => {
           const next = new Set(prev);
-          wasActive ? next.add(emoji) : next.delete(emoji);
+          if (wasActive) { next.add(emoji); } else { next.delete(emoji); }
           return next;
         });
         setCounts((prev) => ({
@@ -70,7 +70,7 @@ export function ReactionBar({ commentId, initialCounts }: Props) {
       // Revert on network error
       setActiveSet((prev) => {
         const next = new Set(prev);
-        wasActive ? next.add(emoji) : next.delete(emoji);
+        if (wasActive) { next.add(emoji); } else { next.delete(emoji); }
         return next;
       });
       setCounts((prev) => ({

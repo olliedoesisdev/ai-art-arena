@@ -14,14 +14,14 @@ export const metadata: Metadata = {
       "Vibe coding is fast to start and impossible to own. Directed Output starts the same way and ends somewhere completely different.",
     url: `${SITE_URL}/vs-vibe-coding`,
     siteName: "Directed Output",
-    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "Directed Output vs Vibe Coding" }],
+    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "Directed Output vs Vibe Coding" }],
     type: "article",
   },
   twitter: {
     card: "summary_large_image",
     title: "Directed Output vs Vibe Coding",
     description: "Vibe coding is fast to start and impossible to own. Here is the precise distinction.",
-    images: [`${SITE_URL}/og-logo.svg`],
+    images: [`${SITE_URL}/og-image.png`],
   },
 };
 

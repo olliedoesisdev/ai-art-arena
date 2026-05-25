@@ -44,7 +44,7 @@ describe('CreateContestSchema', () => {
   })
 
   it('defaults status to active when omitted', () => {
-    const { status: _, ...withoutStatus } = validContest
+    const withoutStatus = { contest_number: validContest.contest_number, start_date: validContest.start_date, end_date: validContest.end_date, artwork_count: validContest.artwork_count }
     const result = CreateContestSchema.safeParse(withoutStatus)
     expect(result.success).toBe(true)
     if (result.success) expect(result.data.status).toBe('active')
@@ -64,7 +64,7 @@ describe('CreateArtworkSchema', () => {
   })
 
   it('accepts artwork without prompt', () => {
-    const { prompt: _, ...withoutPrompt } = validArtwork
+    const withoutPrompt = { contest_id: validArtwork.contest_id, image_url: validArtwork.image_url, title: validArtwork.title }
     expect(CreateArtworkSchema.safeParse(withoutPrompt).success).toBe(true)
   })
 

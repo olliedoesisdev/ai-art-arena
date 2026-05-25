@@ -2,9 +2,9 @@
 import { auth } from "@/auth";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import { ArchiveButton } from "@/components/admin/ArchiveButton";
 import { StartContestButton } from "@/components/admin/StartContestButton";
+import { PreviewButton } from "@/components/admin/PreviewButton";
 import { DeleteArtworkButton } from "@/components/admin/DeleteArtworkButton";
 import { EditArtworkModal } from "@/components/admin/EditArtworkModal";
 import { ArtworkLightbox } from "@/components/admin/ArtworkLightbox";
@@ -78,7 +78,9 @@ export default async function ContestDetailPage({ params }: RouteContext) {
             }}>
               View live →
             </Link>
+            {contest.status === "upcoming" && <PreviewButton contestId={id} />}
             {contest.status === "upcoming" && <StartContestButton contestId={id} />}
+            {contest.status === "preview" && <StartContestButton contestId={id} />}
             {contest.status === "active" && <ArchiveButton contestId={id} />}
           </div>
         </div>

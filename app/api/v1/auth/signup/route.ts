@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { logger, generateRequestId, jsonResponse } from "@/lib/logger";
 import { authRateLimit } from "@/lib/ratelimit";

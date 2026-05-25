@@ -14,6 +14,7 @@ export function SignInNudge({ callbackPath }: SignInNudgeProps) {
 
   useEffect(() => {
     try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (!localStorage.getItem(DISMISSED_KEY)) setVisible(true);
     } catch {
       setVisible(true);

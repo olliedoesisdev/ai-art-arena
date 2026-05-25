@@ -44,14 +44,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       url: `${SITE_URL}/contests/photo/${id}`,
       siteName: "Directed Output",
-      images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "AI Art Arena photo contest" }],
+      images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "AI Art Arena photo contest" }],
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [`${SITE_URL}/og-logo.svg`],
+      images: [`${SITE_URL}/og-image.png`],
     },
   };
 }

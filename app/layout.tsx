@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   openGraph: {
     siteName: "Directed Output",
     locale: "en_US",
-    images: [{ url: "/og-logo.svg", width: 1200, height: 630 }],
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },
 };
 

@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const ogImage = contest?.id
     ? `${SITE_URL}/api/og/contest/${contest.id}`
-    : `${SITE_URL}/og-logo.svg`;
+    : `${SITE_URL}/og-image.png`;
 
   return {
     title,

@@ -16,14 +16,14 @@ export const metadata = {
     description: "All-time highest-voted artworks across every AI Art Arena contest.",
     url: `${SITE_URL}/leaderboard`,
     siteName: "Directed Output",
-    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "AI Art Arena all-time leaderboard" }],
+    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "AI Art Arena all-time leaderboard" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Leaderboard — AI Art Arena",
     description: "All-time highest-voted artworks across every AI Art Arena contest.",
-    images: [`${SITE_URL}/og-logo.svg`],
+    images: [`${SITE_URL}/og-image.png`],
   },
 };
 

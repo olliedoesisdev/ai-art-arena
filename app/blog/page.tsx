@@ -17,14 +17,14 @@ export const metadata: Metadata = {
       "Real problems, real solutions. Deep dives into Next.js, PostgreSQL, Supabase, and production engineering.",
     url: `${SITE_URL}/blog`,
     siteName: "Directed Output",
-    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "Oliver White's engineering blog — AI Art Arena" }],
+    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "Oliver White's engineering blog — AI Art Arena" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Blog — Oliver White",
     description: "Real problems, real solutions. Deep dives into Next.js, PostgreSQL, Supabase.",
-    images: [`${SITE_URL}/og-logo.svg`],
+    images: [`${SITE_URL}/og-image.png`],
   },
 };
 

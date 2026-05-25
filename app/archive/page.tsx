@@ -4,7 +4,7 @@ import { ArchiveCard } from "@/components/archive/ArchiveCard";
 import { JsonLd } from "@/components/layout/JsonLd";
 import { Contest, Artwork } from "@/lib/types";
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
 export const metadata = {
   title: "Archive — AI Art Arena",
@@ -15,14 +15,14 @@ export const metadata = {
     description: "Browse past AI Art Arena contests and their winning artworks.",
     url: `${SITE_URL}/archive`,
     siteName: "Directed Output",
-    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "AI Art Arena contest archive" }],
+    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "AI Art Arena contest archive" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Archive — AI Art Arena",
     description: "Browse past AI Art Arena contests and their winning artworks.",
-    images: [`${SITE_URL}/og-logo.svg`],
+    images: [`${SITE_URL}/og-image.png`],
   },
 };
 

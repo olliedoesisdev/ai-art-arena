@@ -24,14 +24,14 @@ export const metadata: Metadata = {
       "Vibe coding gets you to version one. Directed Output gets you to something you would actually put your name on.",
     url: SITE_URL,
     siteName: "Directed Output",
-    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "Directed Output" }],
+    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "Directed Output" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Directed Output",
     description: "Vibe coding gets you to version one. Directed Output gets you to something you would actually put your name on.",
-    images: [`${SITE_URL}/og-logo.svg`],
+    images: [`${SITE_URL}/og-image.png`],
   },
 };
 

@@ -45,12 +45,14 @@ export const archiveContest = inngest.createFunction(
       })
 
       await step.run(`notify-archived-${contest.id}`, async () => {
+        const adminEmail = process.env.ADMIN_EMAIL
+        if (!adminEmail) throw new Error('ADMIN_EMAIL env var is required for archive notifications')
         const resend = new Resend(process.env.RESEND_API_KEY)
         const label = contest.theme ?? `Contest #${contest.contest_number}`
         const typeLabel = contest.contest_type === 'photo' ? 'Photo Contest' : 'AI Art Contest'
         await resend.emails.send({
           from: 'AI Art Arena <no-reply@olliedoesis.dev>',
-          to: [process.env.ADMIN_EMAIL!],
+          to: [adminEmail],
           subject: `${typeLabel} "${label}" has been archived`,
           html: `<p>${typeLabel} "${label}" has ended and has been archived. Create the next contest from the admin dashboard.</p>`,
         })

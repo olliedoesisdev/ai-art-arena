@@ -4,7 +4,7 @@ test.describe('Navigation', () => {
   test('header renders all canonical nav links', async ({ page }) => {
     await page.goto('/')
     // All five canonical labels from CLAUDE.md section 3
-    for (const label of ['Home', 'Contest', 'Archive', 'Leaderboard', 'About']) {
+    for (const label of ['Home', 'Contests', 'Archive', 'Leaderboard', 'About']) {
       await expect(page.locator(`nav a:has-text("${label}")`).first()).toBeVisible()
     }
   })

@@ -14,14 +14,14 @@ export const metadata: Metadata = {
       "The first response is never the answer. Directed Output is what happens when you refuse to stop there.",
     url: `${SITE_URL}/process`,
     siteName: "Directed Output",
-    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "The Process — Directed Output" }],
+    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "The Process — Directed Output" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "The Process — Directed Output",
     description: "The first response is never the answer. Directed Output is what happens when you refuse to stop there.",
-    images: [`${SITE_URL}/og-logo.svg`],
+    images: [`${SITE_URL}/og-image.png`],
   },
 };
 

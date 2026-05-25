@@ -6,7 +6,7 @@ import { Contest, Artwork } from "@/lib/types";
 import { Metadata } from "next";
 import Link from "next/link";
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Photo Archive — AI Art Arena",
@@ -17,14 +17,14 @@ export const metadata: Metadata = {
     description: "Browse past photo voting contests and their winning photographs.",
     url: `${SITE_URL}/contests/photo/archive`,
     siteName: "Directed Output",
-    images: [{ url: `${SITE_URL}/og-logo.svg`, width: 1200, height: 630, alt: "AI Art Arena photo archive" }],
+    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "AI Art Arena photo archive" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Photo Archive — AI Art Arena",
     description: "Browse past photo voting contests and their winning photographs.",
-    images: [`${SITE_URL}/og-logo.svg`],
+    images: [`${SITE_URL}/og-image.png`],
   },
 };
 

@@ -22,7 +22,7 @@
  *   TEST_USER_PASSWORD   — password for that test account
  */
 
-import { test, expect, Page, BrowserContext } from "@playwright/test";
+import { test, expect, Page } from "@playwright/test";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -62,18 +62,6 @@ async function signIn(page: Page, email: string, password: string) {
   await page.waitForURL((url) => !url.pathname.includes("/signin"), { timeout: 10000 });
 }
 
-/** Click the first available VOTE button on the contest page. */
-async function clickFirstVoteButton(page: Page): Promise<boolean> {
-  // ArtworkCard vote buttons — the inline div with "VOTE" text, clicking the article triggers it
-  // Try clicking the first article that has a "VOTE" button visible
-  const voteArticles = page.locator("article[role='button']");
-  const count = await voteArticles.count();
-  if (count === 0) return false;
-
-  await voteArticles.first().click();
-  return true;
-}
-
 // ── Anonymous vote tests ──────────────────────────────────────────────────────
 
 test.describe("Anonymous voting — one vote per contest", () => {
@@ -93,7 +81,6 @@ test.describe("Anonymous voting — one vote per contest", () => {
 
   test("is blocked from voting a second time in the same contest", async ({
     page,
-    context,
   }) => {
     // Use a fresh context (no prior cookies/localStorage)
     const contestUrl = await goToActiveContest(page);

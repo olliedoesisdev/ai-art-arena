@@ -193,6 +193,7 @@ export async function POST(request: Request) {
       revalidatePath(`/contests/ai-art/${row.contest_id}`);
       revalidatePath(`/contests/photo/${row.contest_id}`);
     }
+    revalidatePath(`/`);
 
     const ms = Date.now() - start;
     logger.info(
