@@ -543,8 +543,8 @@ export default async function ContestsPage() {
           </section>
         )}
 
-        {/* 3. Coming up */}
-        {(upcomingContests ?? []).length > 0 && (
+        {/* 3. Coming up — temporarily hidden */}
+        {false && (upcomingContests ?? []).length > 0 && (
           <section style={{ marginBottom: "56px" }}>
             <h2 style={{ fontFamily: "var(--font-syne)", fontWeight: 700, fontSize: "1.125rem", color: "var(--color-text)", margin: "0 0 20px" }}>
               Coming up
