@@ -200,7 +200,7 @@ function resolvePlatformLink(tags: string[]): { label: string; href: string } {
   return { label: "See the live platform this post documents →", href: "/contests" };
 }
 
-function PlatformStrip({ tags }: { tags: string[] }) {
+function PlatformStrip({ tags, excerpt }: { tags: string[]; excerpt: string }) {
   const { label, href } = resolvePlatformLink(tags);
   return (
     <div
@@ -232,7 +232,7 @@ function PlatformStrip({ tags }: { tags: string[] }) {
           Built with this methodology
         </p>
         <p style={{ fontSize: "0.9375rem", color: "var(--color-text-muted)", margin: 0, lineHeight: 1.5 }}>
-          Every decision in this post is running in production on AI Art Arena.
+          {excerpt}
         </p>
       </div>
       <Link
@@ -336,7 +336,7 @@ export default async function BlogPostPage({ params }: Props) {
 
             {/* Meta */}
             <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "48px", paddingBottom: "32px", borderBottom: "1px solid var(--color-border-subtle)" }}>
-              <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "var(--color-purple)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <div aria-hidden="true" style={{ width: "32px", height: "32px", borderRadius: "50%", background: "var(--color-purple)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 <span style={{ fontFamily: "var(--font-syne)", fontSize: "13px", fontWeight: 800, color: "var(--color-text)" }}>O</span>
               </div>
               <div>
@@ -354,7 +354,7 @@ export default async function BlogPostPage({ params }: Props) {
             </div>
 
             {/* Platform proof strip */}
-            <PlatformStrip tags={post.tags} />
+            <PlatformStrip tags={post.tags} excerpt={post.excerpt} />
 
             {/* Related posts */}
             {related.length > 0 && (

@@ -1615,6 +1615,336 @@ const nextConfig: NextConfig = {
 
 export const BUILD_LOG_POSTS: BlogPost[] = [
   {
+    slug: "i-built-a-live-voting-platform-in-public",
+    title: "I built a live AI art voting platform in public — 33 migrations, one atomic RPC, and a methodology for working with AI that actually holds up",
+    excerpt: "A production Next.js + Supabase voting platform, built entirely in public with every decision documented. Here is what that actually looked like — the architecture, the bugs that got shipped, the things that only broke under concurrency, and what Directed Output means in practice.",
+    publishedAt: "2026-05-26",
+    readingTime: 12,
+    featured: true,
+    tags: ["Architecture", "Supabase", "Next.js", "PostgreSQL"],
+    sections: [
+      {
+        type: "paragraph",
+        content: "AI Art Arena is a live voting platform for AI-generated art contests. It is built on Next.js 14 App Router, Supabase PostgreSQL with RLS, Upstash Redis rate limiting, NextAuth v5, Inngest background jobs, and Vercel. Every architectural choice — including the wrong ones — is documented in the posts below. One of those choices contains a footgun that silently breaks ISR in any Next.js + Supabase app: calling cookies() inside a Server Component opts the entire route into dynamic rendering, and the Supabase docs do not warn you.",
+      },
+      {
+        type: "paragraph",
+        content: "This post is the overview. The context for why it exists. The thing I would have wanted to read before I started.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "What Directed Output actually means",
+      },
+      {
+        type: "paragraph",
+        content: "I started with vibe coding. Describing what I wanted, accepting what the AI gave me, shipping it. It worked, right up until it did not. When something broke in a way that mattered — a race condition in the vote handler, a silent double-increment bug in a PostgreSQL trigger, a session token that did not update because I misread what a single function call actually did — I had no idea why. Because I had never understood what I built.",
+      },
+      {
+        type: "paragraph",
+        content: "The shift was not to stop using AI tools. The shift was to refuse to stop until I genuinely understood every line — what it does, why it is structured that way, and what breaks if the assumption behind it is wrong. That is Directed Output. Not a framework. Not a set of rules. Just the decision to never accept the first response as the final answer.",
+      },
+      {
+        type: "callout",
+        variant: "info",
+        content: "Directed Output is not about accepting every suggestion from an AI assistant. It is about knowing which shortcut to refuse — and being able to explain why. The full methodology is at /process.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "Why this stack, not something else",
+      },
+      {
+        type: "table",
+        headers: ["Layer", "Tool", "Why this, not something else"],
+        rows: [
+          ["Framework", "Next.js 14 App Router", "Server Components give you ISR and auth without fighting the same battle twice on client and server"],
+          ["Database", "Supabase PostgreSQL + RLS", "Row Level Security at the database layer means a missed auth check in application code cannot become a data breach"],
+          ["Auth", "NextAuth v5", "GitHub OAuth + credentials + magic links in one config; session available in middleware, Server Components, and API routes with no prop-drilling"],
+          ["Rate limiting", "Upstash Redis sliding window", "Fixed window has an exploitable reset boundary; sliding window has none"],
+          ["Background jobs", "Inngest", "Vercel cron is fire-and-forget with no retries; Inngest gives step-level observability and event chaining"],
+          ["Validation", "Zod", "TypeScript catches type errors at compile time; Zod catches them at the API boundary at runtime — they are not the same thing"],
+        ],
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The vote endpoint: why five queries became one",
+      },
+      {
+        type: "paragraph",
+        content: "The first version of the vote handler was five sequential database calls: check the contest is active, verify the artwork exists, check for a duplicate vote by IP, insert the vote row, increment the artwork vote count. It worked in testing. It had a race condition that would only fire under concurrency.",
+      },
+      {
+        type: "paragraph",
+        content: "The gap between the duplicate-vote check and the insert is a TOCTOU window. Two requests arriving at the same millisecond both pass the check — neither sees the other's vote yet. Both insert. One user gets counted twice. The vote count is wrong permanently, and there is no clean way to fix it without auditing every row.",
+      },
+      {
+        type: "code",
+        language: "sql",
+        content: `-- The fix: one atomic SECURITY DEFINER function
+-- Current signature after migration 20240020 removed p_contest_id
+-- (the function derives contest_id from artwork_id internally)
+CREATE OR REPLACE FUNCTION public.submit_vote(
+  p_artwork_id  UUID,
+  p_user_id     UUID DEFAULT NULL,
+  p_ip_hash     TEXT,
+  p_email_hash  TEXT DEFAULT NULL
+) RETURNS TABLE (success BOOLEAN, error_code TEXT, vote_count INTEGER)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_contest_id     UUID;
+  v_contest_status TEXT;
+  v_already_voted  BOOLEAN;
+  v_new_count      INTEGER;
+BEGIN
+  SELECT a.contest_id, c.status
+  INTO v_contest_id, v_contest_status
+  FROM artworks a JOIN contests c ON c.id = a.contest_id
+  WHERE a.id = p_artwork_id;
+
+  IF v_contest_id IS NULL THEN RETURN QUERY SELECT FALSE, 'ARTWORK_NOT_FOUND'::TEXT, 0; RETURN; END IF;
+  IF v_contest_status != 'active' THEN RETURN QUERY SELECT FALSE, 'CONTEST_NOT_ACTIVE'::TEXT, 0; RETURN; END IF;
+
+  SELECT EXISTS(
+    SELECT 1 FROM votes v WHERE v.contest_id = v_contest_id
+    AND (
+      v.ip_hash = p_ip_hash
+      OR (p_user_id IS NOT NULL AND v.user_id = p_user_id)
+      OR (p_email_hash IS NOT NULL AND v.email_hash = p_email_hash)
+    )
+  ) INTO v_already_voted;
+
+  IF v_already_voted THEN RETURN QUERY SELECT FALSE, 'ALREADY_VOTED'::TEXT, 0; RETURN; END IF;
+
+  INSERT INTO votes (artwork_id, contest_id, user_id, ip_hash, email_hash)
+  VALUES (p_artwork_id, v_contest_id, p_user_id, p_ip_hash, p_email_hash);
+
+  -- Table alias required: RETURNS TABLE has a column also named vote_count
+  -- Without it PostgreSQL throws error 42702: ambiguous column reference
+  UPDATE artworks AS aw SET vote_count = aw.vote_count + 1
+  WHERE aw.id = p_artwork_id
+  RETURNING aw.vote_count INTO v_new_count;
+
+  RETURN QUERY SELECT TRUE, NULL::TEXT, v_new_count;
+END;
+$$;`,
+      },
+      {
+        type: "paragraph",
+        content: "SECURITY DEFINER means the function runs as the function owner, not the calling user. More importantly: it executes as a single atomic transaction. No interleaving is possible. The duplicate check and the insert are the same operation from PostgreSQL's perspective.",
+      },
+      {
+        type: "metric-grid",
+        items: [
+          { label: "Before (5 queries)", value: "~200ms", sub: "sequential round trips" },
+          { label: "After (1 RPC)", value: "~40ms", sub: "single atomic transaction" },
+          { label: "Race condition risk", value: "0", sub: "atomicity eliminates TOCTOU" },
+          { label: "Migrations to get it right", value: "5", sub: "20240003 through 20240024" },
+        ],
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The ambiguous column bug that shipped to production",
+      },
+      {
+        type: "paragraph",
+        content: "The RETURNS TABLE declaration includes a column named vote_count. The UPDATE clause does RETURNING vote_count. PostgreSQL cannot resolve which one you mean — the output column or the table column — and throws error 42702: column reference is ambiguous. Every vote submission returned a 500.",
+      },
+      {
+        type: "paragraph",
+        content: "Fix: alias the table in the UPDATE clause. UPDATE artworks AS aw ... RETURNING aw.vote_count. One token, and PostgreSQL has an unambiguous reference. This is now documented at the top of every function that touches a RETURNS TABLE column. Migration 20240023 is the fix. It should have been in migration 20240003.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "ISR and realtime in the same app without breaking either",
+      },
+      {
+        type: "paragraph",
+        content: "The contest page needs to be ISR-cached — revalidate=60 so Vercel's CDN serves it without a cold database hit on every request. It also needs live vote counts — Supabase Realtime subscription so the numbers update as votes come in. These two requirements conflict at a specific point: the Supabase client.",
+      },
+      {
+        type: "paragraph",
+        content: "The standard Supabase server client calls cookies() to read the user session. Calling cookies() inside a Next.js Server Component opts that route into dynamic rendering — the CDN cache is bypassed, ISR is silently ignored, and every request hits the database. This is not a documented footgun. It is the kind of thing you find by noticing that your 'cached' page is as slow as a dynamic one.",
+      },
+      {
+        type: "code",
+        language: "typescript",
+        content: `// lib/supabase/server.ts — three clients, three different rendering contexts
+
+// Dynamic pages: reads user session from cookies()
+// Opts the route into dynamic rendering — do NOT use on ISR pages
+export async function createClient() {
+  const cookieStore = await cookies();
+  return createServerClient(url, anonKey, {
+    cookies: { getAll: () => cookieStore.getAll() },
+  });
+}
+
+// ISR pages: no cookies() call — stays CDN-cacheable
+// Use on homepage, contest pages, archive, leaderboard
+export function createPublicClient() {
+  return createSupabaseClient(url, anonKey);
+}
+
+// Admin routes + auth callbacks: service role, bypasses RLS entirely
+// Never use in a Server Component that serves public content
+export function createAdminClient() {
+  return createSupabaseClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+}`,
+      },
+      {
+        type: "callout",
+        variant: "warning",
+        content: "Using createClient() (which calls cookies()) inside a page with export const revalidate = 60 silently breaks ISR. Next.js ignores the revalidate directive and goes dynamic. Use createPublicClient() on any page that needs CDN caching. This is not obvious and it is not in the Supabase docs.",
+      },
+      {
+        type: "paragraph",
+        content: "The live vote counts work differently. They come from a Client Component — LiveVoteCount.tsx — that receives the initial count as a prop from the Server Component (no flash of zero, no extra fetch), then opens a Supabase Realtime subscription filtered to the specific artwork row. The subscription fires on UPDATE events to that artwork and updates the displayed count. The Server Component handles ISR. The Client Component handles live updates. Neither breaks the other.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "Three layers of duplicate-vote detection",
+      },
+      {
+        type: "paragraph",
+        content: "One IP hash is not enough. VPNs change IPs. Shared networks mean one IP covers an office building. The submit_vote function checks three independent vectors in a single query:",
+      },
+      {
+        type: "table",
+        headers: ["Layer", "Key", "Catches"],
+        rows: [
+          ["IP hash", "SHA-256(ip + IP_HASH_SALT), 32 chars", "Anonymous visitors, most casual cases"],
+          ["User ID", "auth.users.id + contest_id", "Any signed-in user regardless of which IP they use"],
+          ["Email hash", "SHA-256(email + VOTE_HASH_SALT)", "Authenticated users on different devices or behind rotating IPs"],
+        ],
+      },
+      {
+        type: "paragraph",
+        content: "Two separate salts, deliberately. IP_HASH_SALT and VOTE_HASH_SALT are different environment variables. If one is compromised, the other is not affected. And both are write-once: rotate either salt after launch and every existing hash becomes unmatchable — the duplicate detection breaks, and every user who already voted can vote again. The .env file says, explicitly: generate once, never change.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The double-increment trigger that silently corrupted vote counts",
+      },
+      {
+        type: "paragraph",
+        content: "At some point, vote_count values were roughly double what they should have been. The submit_vote function increments artworks.vote_count. There was also a PostgreSQL trigger on the votes table that incremented artworks.vote_count on INSERT. Both were running. Both were incrementing. Every vote was counted twice.",
+      },
+      {
+        type: "code",
+        language: "sql",
+        content: `-- Migration 20240018: drop the trigger that was double-counting votes
+DROP TRIGGER IF EXISTS increment_vote_count ON votes;
+DROP FUNCTION IF EXISTS trigger_increment_vote_count();
+
+-- Corrective UPDATE: vote counts were exactly 2x reality
+-- Halve every artwork's count to restore the true state
+UPDATE artworks SET vote_count = vote_count / 2;`,
+      },
+      {
+        type: "paragraph",
+        content: "Migration 20240018 dropped the trigger and included that corrective UPDATE. The lesson: when a SECURITY DEFINER function manages a denormalized counter, do not also have a trigger managing the same counter. Pick one mechanism and make it authoritative. The trigger was the legacy approach; the RPC replaced it. Having both running simultaneously was the bug.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "33 migrations",
+      },
+      {
+        type: "paragraph",
+        content: "The schema reached its current state through 33 migrations. That number is not embarrassing — it is the record of how the system was actually built. Each migration either added a feature, fixed a bug, or corrected a design decision that turned out to be wrong under real conditions.",
+      },
+      {
+        type: "list",
+        ordered: false,
+        items: [
+          "Migration 1: initial schema — contests, artworks, votes, system_config",
+          "Migration 3: submit_vote RPC — replaced 5 sequential queries with 1 atomic function",
+          "Migration 17: fixed ambiguous column reference — error 42702 on every vote",
+          "Migration 18: dropped double-increment trigger — vote counts were 2x reality",
+          "Migration 20: removed p_contest_id parameter — client was sending data the function should derive itself",
+          "Migration 25: added artworks.submitted_by FK to public.users — PostgREST could not resolve the join without it; photo contest showed 0 artworks",
+          "Migration 31: prompt_forward voting — second voting axis, junction table, atomic RPC, same pattern as the main vote",
+          "Migration 32: reverted to one-vote-per-user — multi-vote experiment was correct architecturally but wrong for the product",
+          "Migration 33: added unique index idx_votes_unique_user_contest — applied separately after the migration it should have been in failed mid-run",
+        ],
+      },
+      {
+        type: "callout",
+        variant: "tip",
+        content: "Migration 20 is worth reading specifically. The original submit_vote accepted p_contest_id from the client. A client could pass any contest_id — including one the artwork does not belong to. Removing the parameter and deriving contest_id from artwork_id internally means the client cannot lie about which contest it is voting on.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "The second voting axis: prompt-forward voting",
+      },
+      {
+        type: "paragraph",
+        content: "Every AI art voting platform asks one question: which image looks better? AI Art Arena now asks two. The main vote is aesthetic preference — which artwork do you want to win. The prompt vote is a separate signal: did this image actually nail the prompt that generated it. These are not the same question.",
+      },
+      {
+        type: "paragraph",
+        content: "The implementation follows the same pattern as the main vote: a junction table (prompt_votes) rather than just a counter column, a SECURITY DEFINER function (submit_prompt_vote) that checks deduplication and increments atomically, and a denormalized counter (artworks.prompt_score) that can always be recomputed from the junction table if the counter drifts. The obvious approach — just add a counter column — was considered and refused for the same reason the original sequential queries were replaced: race conditions.",
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "Why documenting mistakes is the whole point",
+      },
+      {
+        type: "paragraph",
+        content: "Every post in this build log documents a decision: what the problem was, what the wrong approach looked like, what the right approach looks like, and why the difference matters. Not as a tutorial. As a record of how a specific system was built by a specific person under specific constraints — including the migrations that fixed bugs that should not have shipped.",
+      },
+      {
+        type: "paragraph",
+        content: "The point is not to look like someone who never makes mistakes. The point is that every mistake in this log was understood before the fix was written. That understanding is the whole argument for Directed Output. You can use AI to build things you do not understand. You cannot own them when they break.",
+      },
+      {
+        type: "metric-grid",
+        items: [
+          { label: "Migrations", value: "33", sub: "schema evolution, documented" },
+          { label: "Blog posts", value: "13", sub: "technical decisions, not marketing" },
+          { label: "Test files", value: "13", sub: "6 Playwright E2E + 7 Vitest unit" },
+          { label: "Rate limiters", value: "7", sub: "sliding window, unique prefix each" },
+        ],
+      },
+      {
+        type: "heading",
+        level: 2,
+        content: "What is live right now",
+      },
+      {
+        type: "list",
+        ordered: false,
+        items: [
+          "Contest system: upcoming → active → archived lifecycle, AI art and photo contest types, admin creates contests manually",
+          "Voting: one vote per user per contest, three-layer deduplication, atomic RPC, ~40ms p50",
+          "Prompt-forward voting: second axis on every artwork with a prompt, same atomic RPC pattern",
+          "Real-time vote counts: Supabase Realtime subscription, SSR-hydrated initial value, no flash of zero",
+          "Leaderboard: all-time top artworks by vote count across every contest",
+          "Archive: every past contest with final results",
+          "User profiles: username handles, activity feeds, avatar uploads",
+          "Comments and reactions: per-artwork, IP-hashed moderation",
+          "Admin dashboard: contest management, artwork upload, analytics, submission review",
+          "Blog: 13 posts documenting every major architectural decision",
+        ],
+      },
+      {
+        type: "callout",
+        variant: "success",
+        content: "Thirty-three migrations later, the vote count is correct. That is the record. The platform is live at olliedoesis.dev — the active contest is open for votes, the build log is at /blog, and the methodology is at /process.",
+      },
+    ],
+  },
+  {
     slug: "the-day-i-stopped-fixing-bugs-and-started-fixing-systems",
     title: "The day I stopped fixing bugs and started fixing systems",
     excerpt: "Every link on my profile page was broken. After an afternoon of chasing URLs, I understood why — and instead of patching the links, I built a tool that makes this class of bug impossible to miss. That is the difference.",
