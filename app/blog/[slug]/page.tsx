@@ -44,10 +44,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 // ─── Section renderers ────────────────────────────────────────────────────────
 
+function renderInlineLinks(content: string): React.ReactNode {
+  const parts = content.split(/(\[[^\]]+\]\([^)]+\))/g);
+  if (parts.length === 1) return content;
+  return parts.map((part, i) => {
+    const match = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (match) {
+      return <Link key={i} href={match[2]} className="link-inline">{match[1]}</Link>;
+    }
+    return part;
+  });
+}
+
 function SectionParagraph({ content }: { content: string }) {
   return (
     <p style={{ fontSize: "1.0625rem", color: "var(--color-text-muted)", lineHeight: 1.78, margin: "0 0 20px" }}>
-      {content}
+      {renderInlineLinks(content)}
     </p>
   );
 }
@@ -121,7 +133,7 @@ function SectionCallout({ variant, content }: { variant: "info" | "warning" | "s
   return (
     <div style={{ margin: "24px 0", padding: "16px 20px", background: s.bg, border: `1px solid ${s.border}`, borderRadius: "10px", display: "flex", gap: "12px", alignItems: "flex-start" }}>
       <span style={{ fontFamily: "var(--font-dm-mono)", fontSize: "13px", color: s.color, flexShrink: 0, paddingTop: "2px" }}>{s.icon}</span>
-      <p style={{ margin: 0, fontSize: "0.9375rem", color: "var(--color-text-muted)", lineHeight: 1.65 }}>{content}</p>
+      <p style={{ margin: 0, fontSize: "0.9375rem", color: "var(--color-text-muted)", lineHeight: 1.65 }}>{renderInlineLinks(content)}</p>
     </div>
   );
 }

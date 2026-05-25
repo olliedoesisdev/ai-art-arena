@@ -1647,7 +1647,7 @@ export const BUILD_LOG_POSTS: BlogPost[] = [
       {
         type: "callout",
         variant: "info",
-        content: "Directed Output is not about accepting every suggestion from an AI assistant. It is about knowing which shortcut to refuse — and being able to explain why. The full methodology is at /process.",
+        content: "Directed Output is not about accepting every suggestion from an AI assistant. It is about knowing which shortcut to refuse — and being able to explain why. The full methodology is at [/process](/process).",
       },
       {
         type: "heading",
@@ -1734,7 +1734,7 @@ $$;`,
       },
       {
         type: "paragraph",
-        content: "SECURITY DEFINER means the function runs as the function owner, not the calling user. More importantly: it executes as a single atomic transaction. No interleaving is possible. The duplicate check and the insert are the same operation from PostgreSQL's perspective.",
+        content: "SECURITY DEFINER means the function runs as the function owner, not the calling user. More importantly: it executes as a single atomic transaction. No interleaving is possible. The duplicate check and the insert are the same operation from PostgreSQL's perspective. The full write-up of this race condition — including how the bug was found and every migration that followed — is in [Submit, vote, race condition: how a PostgreSQL function replaced five queries and fixed a concurrency bug](/blog/submit-vote-postgresql-race-condition).",
       },
       {
         type: "metric-grid",
@@ -1940,7 +1940,7 @@ UPDATE artworks SET vote_count = vote_count / 2;`,
       {
         type: "callout",
         variant: "success",
-        content: "Thirty-three migrations later, the vote count is correct. That is the record. The platform is live at olliedoesis.dev — the active contest is open for votes, the build log is at /blog, and the methodology is at /process.",
+        content: "Thirty-three migrations later, the vote count is correct. That is the record. The platform is live at [olliedoesis.dev](/) — the [active contest](/contests) is open for votes, the [build log](/blog) documents every decision, and the [methodology](/process) is at /process.",
       },
     ],
   },

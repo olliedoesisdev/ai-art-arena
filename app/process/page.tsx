@@ -304,6 +304,34 @@ export default function ProcessPage() {
                 Read the post →
               </p>
             </Link>
+            <Link
+              href="/blog/i-built-a-live-voting-platform-in-public"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
+                padding: "24px 28px",
+                background: "var(--color-bg-surface)",
+                border: "1px solid rgba(139,92,246,0.25)",
+                borderRadius: "14px",
+                textDecoration: "none",
+                maxWidth: "680px",
+                marginTop: "12px",
+              }}
+            >
+              <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "10px", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--color-purple-light)", margin: 0 }}>
+                Show HN — Build overview
+              </p>
+              <p style={{ fontFamily: "var(--font-syne)", fontSize: "1.125rem", fontWeight: 800, color: "var(--color-text)", margin: 0, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+                I built a live AI art voting platform in public — 33 migrations, one atomic RPC, and a methodology that actually holds up
+              </p>
+              <p style={{ fontSize: "0.9375rem", color: "var(--color-text-muted)", margin: 0, lineHeight: 1.6 }}>
+                The architecture, the bugs that shipped, the things that only broke under concurrency, and what Directed Output means in practice.
+              </p>
+              <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "12px", color: "var(--color-purple-light)", margin: 0 }}>
+                Read the post →
+              </p>
+            </Link>
           </section>
 
           {/* CTA */}
