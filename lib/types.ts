@@ -9,7 +9,7 @@ export interface Contest {
   description?: string;
   start_date: string;
   end_date: string;
-  status: "upcoming" | "active" | "archived";
+  status: "upcoming" | "preview" | "active" | "archived";
   submissions_open_at?: string | null;
   contest_type: ContestType;
   theme?: string | null;

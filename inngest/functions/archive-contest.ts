@@ -12,12 +12,12 @@ export const archiveContest = inngest.createFunction(
 
     const now = new Date().toISOString()
 
-    // Advance upcoming → active when start_date has passed
+    // Advance upcoming/preview → active when start_date has passed
     await step.run('activate-ready-contests', async () => {
       const { error } = await supabase
         .from('contests')
         .update({ status: 'active' })
-        .eq('status', 'upcoming')
+        .in('status', ['upcoming', 'preview'])
         .lt('start_date', now)
       if (error) throw error
     })

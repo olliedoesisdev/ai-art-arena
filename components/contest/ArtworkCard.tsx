@@ -19,6 +19,7 @@ interface ArtworkCardProps {
   hasVoted: boolean;
   totalVotes: number;
   contestEnded: boolean;
+  isPreview?: boolean;
 }
 
 // Per-card accent colours — documented in globals.css under "Artwork card accents"
@@ -78,6 +79,7 @@ export function ArtworkCard({
   hasVoted,
   totalVotes,
   contestEnded,
+  isPreview = false,
 }: ArtworkCardProps) {
   const [isVoting, setIsVoting] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -101,7 +103,7 @@ export function ArtworkCard({
   const accentDim = ACCENT_DIM[index % ACCENT_DIM.length];
 
   const hasVotedOnThis = voted;
-  const canVote = !voted && !contestEnded;
+  const canVote = !voted && !contestEnded && !isPreview;
   const showResults = voted || contestEnded;
   const voteCount = artwork.vote_count;
   const pct = totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
@@ -367,6 +369,20 @@ export function ArtworkCard({
           >
             {copied ? "LINK COPIED ✓" : "SHARE →"}
           </button>
+        )}
+
+        {/* Preview: voting not yet open */}
+        {isPreview && (
+          <div
+            className="w-full rounded-(--radius-sm) px-0 py-[9px] text-center font-mono text-[11px] font-semibold uppercase tracking-[0.08em]"
+            style={{
+              background: "var(--color-purple-dim2)",
+              border: "1px solid var(--color-border-subtle)",
+              color: "var(--color-text-dim)",
+            }}
+          >
+            Voting opens soon
+          </div>
         )}
 
         {/* Vote button */}

@@ -36,7 +36,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "Contest not found" }, { status: 404 });
   }
 
-  if (contest.status !== "upcoming") {
+  if (contest.status !== "upcoming" && contest.status !== "preview") {
     return NextResponse.json({ error: `Contest is already ${contest.status}` }, { status: 400 });
   }
 

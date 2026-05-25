@@ -8,7 +8,8 @@ interface ContestHeaderProps {
   contestId: string;
   contestNumber: number;
   endDate: string;
-  status: "active" | "archived" | "upcoming";
+  startDate?: string;
+  status: "active" | "archived" | "upcoming" | "preview";
   contestType: ContestType;
   theme?: string | null;
   themeDescription?: string | null;
@@ -18,6 +19,7 @@ export function ContestHeader({
   contestId,
   contestNumber,
   endDate,
+  startDate,
   status,
   contestType,
   theme,
@@ -50,7 +52,7 @@ export function ContestHeader({
           }}
         >
           {typeLabel} &middot; Contest #{contestNumber} &middot;{" "}
-          {status === "active" ? "Open for voting" : status === "upcoming" ? "Coming soon" : "Archived"}
+          {status === "active" ? "Open for voting" : status === "preview" ? "Preview" : status === "upcoming" ? "Coming soon" : "Archived"}
         </div>
 
         <h1
@@ -130,6 +132,23 @@ export function ContestHeader({
             Contest closes in
           </div>
           <ContestTimer endDate={endDate} />
+        </div>
+      )}
+      {status === "preview" && startDate && (
+        <div>
+          <div
+            style={{
+              fontFamily: "var(--font-dm-mono)",
+              fontSize: "10px",
+              letterSpacing: "0.15em",
+              color: "var(--color-purple-light)",
+              marginBottom: "8px",
+              textTransform: "uppercase",
+            }}
+          >
+            Voting opens in
+          </div>
+          <ContestTimer endDate={startDate} />
         </div>
       )}
     </div>

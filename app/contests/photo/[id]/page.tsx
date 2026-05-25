@@ -81,6 +81,7 @@ export default async function PhotoContestPage({ params }: Props) {
 
   const totalVotes = artworks?.reduce((sum, a) => sum + (a.vote_count ?? 0), 0) ?? 0;
   const maxVotes = artworks && artworks.length > 0 ? Math.max(...artworks.map((a) => a.vote_count)) : 0;
+  const isPreview = contest.status === "preview";
   const contestEnded = contest.status === "archived" || new Date(contest.end_date) <= new Date();
   const votedArtwork = votedArtworkId ? artworks?.find((a) => a.id === votedArtworkId) : null;
 
@@ -108,6 +109,7 @@ export default async function PhotoContestPage({ params }: Props) {
           contestId={contest.id}
           contestNumber={contest.contest_number}
           endDate={contest.end_date}
+          startDate={contest.start_date}
           status={contest.status}
           contestType="photo"
           theme={contest.theme}
@@ -121,6 +123,27 @@ export default async function PhotoContestPage({ params }: Props) {
         )}
 
         {userHasVoted && votedArtwork && <VoteAlert artworkTitle={votedArtwork.title} />}
+
+        {isPreview && (
+          <div
+            style={{
+              background: "rgba(139,92,246,0.06)",
+              border: "1px solid rgba(139,92,246,0.25)",
+              borderRadius: "10px",
+              padding: "12px 18px",
+              marginBottom: "32px",
+              fontFamily: "var(--font-dm-mono)",
+              fontSize: "13px",
+              color: "var(--color-purple-light)",
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+            }}
+          >
+            <span style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", background: "rgba(139,92,246,0.2)", border: "1px solid rgba(139,92,246,0.35)", borderRadius: "4px", padding: "2px 8px" }}>Preview</span>
+            Voting is not open yet — browse the entries and come back when it starts.
+          </div>
+        )}
 
         {contestEnded && (
           <div
@@ -162,6 +185,7 @@ export default async function PhotoContestPage({ params }: Props) {
                     hasVoted={userHasVoted}
                     totalVotes={totalVotes}
                     contestEnded={contestEnded}
+                    isPreview={isPreview}
                   />
                 ))}
               </div>

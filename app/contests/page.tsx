@@ -143,9 +143,11 @@ function EmptySection({ label }: { label: string }) {
 function ContestCard({
   contest,
   priority,
+  isPreview = false,
 }: {
   contest: Contest & { artworks?: Artwork[] };
   priority: boolean;
+  isPreview?: boolean;
 }) {
   const preview = contest.artworks?.[0];
   const href = contestHref(contest);
@@ -180,25 +182,42 @@ function ContestCard({
               priority={priority}
               className="object-cover transition-transform duration-500 group-hover:scale-105"
             />
-            <div
-              style={{
-                position: "absolute",
-                top: "12px",
-                left: "12px",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-                fontSize: "10px",
-                fontWeight: 700,
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
-                color: "var(--color-bg-base)",
-                background: "rgba(139,92,246,0.9)",
-                padding: "3px 10px",
-                borderRadius: "100px",
-              }}
-            >
-              {label}
+            <div style={{ position: "absolute", top: "12px", left: "12px", display: "flex", gap: "6px" }}>
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  fontSize: "10px",
+                  fontWeight: 700,
+                  letterSpacing: "0.1em",
+                  textTransform: "uppercase",
+                  color: "var(--color-bg-base)",
+                  background: "rgba(139,92,246,0.9)",
+                  padding: "3px 10px",
+                  borderRadius: "100px",
+                }}
+              >
+                {label}
+              </div>
+              {isPreview && (
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    fontSize: "10px",
+                    fontWeight: 700,
+                    letterSpacing: "0.1em",
+                    textTransform: "uppercase",
+                    color: "var(--color-purple-light)",
+                    background: "rgba(139,92,246,0.15)",
+                    border: "1px solid rgba(139,92,246,0.4)",
+                    padding: "3px 10px",
+                    borderRadius: "100px",
+                  }}
+                >
+                  Preview
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -280,7 +299,7 @@ function ContestCard({
                 color: "var(--color-purple-light)",
               }}
             >
-              Vote →
+              {isPreview ? "Preview →" : "Vote →"}
             </span>
           </div>
         </div>
@@ -295,12 +314,17 @@ export default async function ContestsPage() {
 
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
-  const [{ data: contests }, { data: upcomingContests }, { count: recentVotes }] = await Promise.all([
+  const [{ data: contests }, { data: previewContests }, { data: upcomingContests }, { count: recentVotes }] = await Promise.all([
     supabase
       .from("contests")
       .select("id, contest_number, status, contest_type, theme, theme_description, start_date, end_date, artwork_count, created_at, updated_at, artworks(id, image_url, title, vote_count, contest_id, prompt, created_at, updated_at)")
       .eq("status", "active")
       .order("created_at", { ascending: false }),
+    supabase
+      .from("contests")
+      .select("id, contest_number, status, contest_type, theme, theme_description, start_date, end_date, artwork_count, created_at, updated_at, artworks(id, image_url, title, vote_count, contest_id, prompt, created_at, updated_at)")
+      .eq("status", "preview")
+      .order("contest_number", { ascending: true }),
     supabase
       .from("contests")
       .select("id, contest_number, contest_type, theme, theme_description, submissions_open_at, start_date, end_date")
@@ -313,6 +337,7 @@ export default async function ContestsPage() {
   ]);
 
   const allActive = (contests ?? []) as Array<Contest & { artworks: Artwork[] }>;
+  const allPreview = (previewContests ?? []) as Array<Contest & { artworks: Artwork[] }>;
 
   const isSignedIn = !!session?.user;
 
@@ -499,7 +524,26 @@ export default async function ContestsPage() {
           )}
         </section>
 
-        {/* 2. Coming up */}
+        {/* 2. Preview */}
+        {allPreview.length > 0 && (
+          <section style={{ marginBottom: "56px" }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: "12px", marginBottom: "20px" }}>
+              <h2 style={{ fontFamily: "var(--font-syne)", fontWeight: 700, fontSize: "1.125rem", color: "var(--color-text)", margin: 0 }}>
+                Preview
+              </h2>
+              <span style={{ fontFamily: "var(--font-dm-mono)", fontSize: "11px", fontWeight: 600, color: "var(--color-text-muted)", letterSpacing: "0.06em" }}>
+                Voting opens soon
+              </span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "16px" }}>
+              {allPreview.map((contest, i) => (
+                <ContestCard key={contest.id} contest={contest} priority={false} isPreview />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 3. Coming up */}
         {(upcomingContests ?? []).length > 0 && (
           <section style={{ marginBottom: "56px" }}>
             <h2 style={{ fontFamily: "var(--font-syne)", fontWeight: 700, fontSize: "1.125rem", color: "var(--color-text)", margin: "0 0 20px" }}>
