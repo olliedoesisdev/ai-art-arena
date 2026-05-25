@@ -8,7 +8,7 @@ import { LastWinner } from "@/components/home/LastWinner";
 import { StatCard } from "@/components/home/StatCard";
 import { StepCard } from "@/components/home/StepCard";
 import { PostCard } from "@/components/home/PostCard";
-import { BUILD_LOG_POSTS } from "@/lib/blog";
+import { ALL_POSTS } from "@/lib/blog";
 import { EmailCapture } from "@/components/home/EmailCapture";
 
 export const revalidate = 60;
@@ -85,8 +85,8 @@ export default async function HomePage() {
 
   const winner = winnerRows?.[0];
 
-  const featuredPosts = BUILD_LOG_POSTS.filter((p) => p.featured);
-  const recentPosts = featuredPosts.length > 0 ? featuredPosts : BUILD_LOG_POSTS.slice(0, 3);
+  const featuredPosts = ALL_POSTS.filter((p) => p.featured);
+  const recentPosts = featuredPosts.length > 0 ? featuredPosts : ALL_POSTS.slice(0, 3);
 
   return (
     <>
