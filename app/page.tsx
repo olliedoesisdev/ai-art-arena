@@ -5,7 +5,6 @@ import { createPublicClient } from "@/lib/supabase/server";
 import { JsonLd } from "@/components/layout/JsonLd";
 import { VoteTicker } from "@/components/home/VoteTicker";
 import { LastWinner } from "@/components/home/LastWinner";
-import { StatCard } from "@/components/home/StatCard";
 import { StepCard } from "@/components/home/StepCard";
 import { PostCard } from "@/components/home/PostCard";
 import { ALL_POSTS } from "@/lib/blog";
@@ -59,10 +58,6 @@ const jsonLd = {
 
 export default async function HomePage() {
   const supabase = createPublicClient();
-
-  // Stats
-  const { data: statsRows } = await supabase.rpc("get_homepage_stats");
-  const stats = statsRows?.[0];
 
   // Last winner — highest-voted artwork from the most recent archived contest
   const { data: lastContestRows } = await supabase
@@ -371,20 +366,6 @@ export default async function HomePage() {
               </Link>
             </p>
 
-            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-              <StatCard
-                value={stats?.total_votes != null ? Number(stats.total_votes).toLocaleString() : "—"}
-                label="Total votes cast"
-              />
-              <StatCard
-                value={stats?.total_artworks != null ? Number(stats.total_artworks).toLocaleString() : "—"}
-                label="Artworks submitted"
-              />
-              <StatCard
-                value={stats?.total_contests != null ? Number(stats.total_contests).toLocaleString() : "—"}
-                label="Contests run"
-              />
-            </div>
           </section>
 
           {/* ── Refinement loop ── */}
