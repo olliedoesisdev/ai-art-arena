@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { trackEvent } from "@/lib/gtag";
 
@@ -10,11 +10,13 @@ export function ContestNotifyBanner() {
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
-  const [dismissed, setDismissed] = useState(() => {
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
     try {
-      return typeof window !== "undefined" && !!localStorage.getItem(DISMISSED_KEY);
-    } catch { return false; }
-  });
+      if (localStorage.getItem(DISMISSED_KEY)) setDismissed(true);
+    } catch { /* blocked */ }
+  }, []);
 
   function dismiss() {
     try { localStorage.setItem(DISMISSED_KEY, "1"); } catch { /* blocked */ }
