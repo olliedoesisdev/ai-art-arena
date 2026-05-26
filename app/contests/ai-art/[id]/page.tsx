@@ -1,5 +1,5 @@
 // app/contests/ai-art/[id]/page.tsx [SERVER]
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createPublicClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { Metadata } from "next";
@@ -21,7 +21,7 @@ type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data: contest } = await supabase
     .from("contests")
     .select("contest_number, theme")
@@ -61,21 +61,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AiArtContestPage({ params }: Props) {
   const { id } = await params;
-  const supabase = await createClient();
+  const publicSupabase = createPublicClient();
   const session = await auth();
 
-  // Fire contest, artworks, and user votes in parallel — votes is a no-op for
-  // anonymous users (null userId means the query returns an empty array instantly).
+  // Public data (contest + artworks) uses the no-cookie client — ISR-safe and
+  // immune to Safari ITP stripping session cookies on cross-origin navigation.
+  // User votes require the auth'd client only when a session exists.
+  const userId = session?.user?.id ?? null;
   const [
     { data: contest, error: contestError },
     { data: artworks },
-    { data: votesData },
+    votesData,
   ] = await Promise.all([
-    supabase.from("contests").select("*").eq("id", id).single(),
-    supabase.from("artworks").select("*, submitter:submitted_by(id, username, display_name, avatar_url)").eq("contest_id", id).order("display_order"),
-    session?.user?.id
-      ? supabase.from("votes").select("artwork_id").eq("contest_id", id).eq("user_id", session.user.id)
-      : Promise.resolve({ data: [] as { artwork_id: string }[] }),
+    publicSupabase.from("contests").select("*").eq("id", id).single(),
+    publicSupabase.from("artworks").select("*, submitter:submitted_by(id, username, display_name, avatar_url)").eq("contest_id", id).order("display_order"),
+    userId
+      ? createClient().then((sb) =>
+          sb.from("votes").select("artwork_id").eq("contest_id", id).eq("user_id", userId)
+            .then((r) => r.data ?? [])
+        )
+      : Promise.resolve([] as { artwork_id: string }[]),
   ]);
 
   if (contestError || !contest) notFound();
