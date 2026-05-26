@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { auth } from "@/auth";
-import { NextRequest, NextResponse } from "next/server";
-import { logger, generateRequestId } from "@/lib/logger";
+import { NextRequest } from "next/server";
+import { logger, generateRequestId, jsonResponse } from "@/lib/logger";
 import { adminRateLimit } from "@/lib/ratelimit";
 import { getClientIP, hashIP } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
@@ -14,13 +14,13 @@ export async function POST(req: NextRequest, context: RouteContext) {
 
   const session = await auth();
   if (!session?.user || session.user.role !== "admin") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonResponse(requestId, { error: "Unauthorized" }, { status: 401 });
   }
 
   const ipHash = hashIP(getClientIP(req) ?? "unknown");
   const { success: rateLimitOk } = await adminRateLimit.limit(`admin:${ipHash}`);
   if (!rateLimitOk) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    return jsonResponse(requestId, { error: "Too many requests" }, { status: 429 });
   }
 
   const { id } = await context.params;
@@ -33,11 +33,11 @@ export async function POST(req: NextRequest, context: RouteContext) {
     .single();
 
   if (!contest) {
-    return NextResponse.json({ error: "Contest not found" }, { status: 404 });
+    return jsonResponse(requestId, { error: "Contest not found" }, { status: 404 });
   }
 
   if (contest.status !== "upcoming" && contest.status !== "preview") {
-    return NextResponse.json({ error: `Contest is already ${contest.status}` }, { status: 400 });
+    return jsonResponse(requestId, { error: `Contest is already ${contest.status}` }, { status: 400 });
   }
 
   const { error } = await supabase
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
 
   if (error) {
     log.error({ error }, "failed to start contest");
-    return NextResponse.json({ error: "Failed to start contest" }, { status: 500 });
+    return jsonResponse(requestId, { error: "Failed to start contest" }, { status: 500 });
   }
 
   const contestPath = contest.contest_type === "photo" ? "photo" : "ai-art";
@@ -55,5 +55,5 @@ export async function POST(req: NextRequest, context: RouteContext) {
   revalidatePath("/contests");
 
   log.info({ contestId: id }, "contest started");
-  return NextResponse.json({ success: true });
+  return jsonResponse(requestId, { success: true });
 }

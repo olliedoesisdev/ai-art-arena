@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { adminRateLimit } from "@/lib/ratelimit";
-import { logger, generateRequestId } from "@/lib/logger";
+import { logger, generateRequestId, jsonResponse } from "@/lib/logger";
 import { getClientIP, hashIP } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -21,32 +21,32 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "admin") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonResponse(requestId,{ error: "Unauthorized" }, { status: 401 });
   }
 
   const ip = getClientIP(req);
   const ipHash = hashIP(ip);
   const { success: rateLimitOk } = await adminRateLimit.limit(ipHash);
   if (!rateLimitOk) {
-    return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
+    return jsonResponse(requestId,{ error: "Rate limit exceeded" }, { status: 429 });
   }
 
   let body: unknown;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return jsonResponse(requestId,{ error: "Invalid JSON" }, { status: 400 });
   }
 
   const result = PatchContestSchema.safeParse(body);
   if (!result.success) {
-    return NextResponse.json({ error: "Invalid input", details: result.error.issues }, { status: 400 });
+    return jsonResponse(requestId,{ error: "Invalid input", details: result.error.issues }, { status: 400 });
   }
 
   const { start_date, end_date } = result.data;
 
   if (new Date(end_date) <= new Date(start_date)) {
-    return NextResponse.json({ error: "End date must be after start date" }, { status: 400 });
+    return jsonResponse(requestId,{ error: "End date must be after start date" }, { status: 400 });
   }
 
   const supabase = createAdminClient();
@@ -58,11 +58,11 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     .single();
 
   if (fetchError || !contest) {
-    return NextResponse.json({ error: "Contest not found" }, { status: 404 });
+    return jsonResponse(requestId,{ error: "Contest not found" }, { status: 404 });
   }
 
   if (contest.status === "archived") {
-    return NextResponse.json({ error: "Cannot edit an archived contest" }, { status: 400 });
+    return jsonResponse(requestId,{ error: "Cannot edit an archived contest" }, { status: 400 });
   }
 
   const { error } = await supabase
@@ -72,7 +72,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   if (error) {
     log.error({ error }, "failed to update contest dates");
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return jsonResponse(requestId,{ error: "Internal server error" }, { status: 500 });
   }
 
   const contestPath = contest.contest_type === "photo" ? "photo" : "ai-art";
@@ -80,5 +80,5 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   revalidatePath(`/admin/contests/${id}`);
 
   log.info({ id }, "contest dates updated");
-  return NextResponse.json({ success: true });
+  return jsonResponse(requestId,{ success: true });
 }

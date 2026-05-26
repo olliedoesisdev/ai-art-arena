@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
-import { logger } from "@/lib/logger";
+import { logger, generateRequestId, jsonResponse } from "@/lib/logger";
 import { authRateLimit } from "@/lib/ratelimit";
 import { getClientIP, hashIP } from "@/lib/utils";
 import { sendSubscriberWelcome } from "@/lib/email";
@@ -11,7 +11,7 @@ const schema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const requestId = `req_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+  const requestId = generateRequestId();
   const log = logger.child({ requestId, route: "POST /api/v1/notify" });
 
   log.info("notify subscribe request received");
@@ -19,19 +19,19 @@ export async function POST(request: NextRequest) {
   const ipHash = hashIP(getClientIP(request));
   const { success: allowed } = await authRateLimit.limit(`notify:${ipHash}`);
   if (!allowed) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    return jsonResponse(requestId,{ error: "Too many requests" }, { status: 429 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return jsonResponse(requestId,{ error: "Invalid JSON" }, { status: 400 });
   }
 
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid email address" }, { status: 400 });
+    return jsonResponse(requestId,{ error: "Invalid email address" }, { status: 400 });
   }
 
   const { email } = parsed.data;
@@ -43,10 +43,10 @@ export async function POST(request: NextRequest) {
   if (error) {
     if (error.code === "23505") {
       // Already subscribed — treat as success so no info leakage
-      return NextResponse.json({ success: true }, { status: 200 });
+      return jsonResponse(requestId,{ success: true }, { status: 200 });
     }
     log.error({ error }, "subscriber insert error");
-    return NextResponse.json({ error: "Failed to subscribe" }, { status: 500 });
+    return jsonResponse(requestId,{ error: "Failed to subscribe" }, { status: 500 });
   }
 
   void sendSubscriberWelcome({ name, email }).catch((err) =>
@@ -54,5 +54,5 @@ export async function POST(request: NextRequest) {
   );
 
   log.info({ ms: 0 }, "notify subscribe success");
-  return NextResponse.json({ success: true }, { status: 201 });
+  return jsonResponse(requestId,{ success: true }, { status: 201 });
 }

@@ -8,7 +8,7 @@ import { ContestStatsTable } from "@/components/admin/analytics/ContestStatsTabl
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Analytics — Admin" };
-export const revalidate = 300;
+export const revalidate = 0;
 
 const card: React.CSSProperties = {
   background: "var(--color-bg-surface)",

@@ -1,9 +1,9 @@
 // app/api/v1/admin/submissions/[id]/approve/route.ts
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { adminRateLimit } from "@/lib/ratelimit";
-import { logger, generateRequestId } from "@/lib/logger";
+import { logger, generateRequestId, jsonResponse } from "@/lib/logger";
 import { revalidatePath } from "next/cache";
 import { getClientIP, hashIP } from "@/lib/utils";
 import { sendSubmissionApproved } from "@/lib/email";
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "admin") {
     log.warn("unauthorized approve attempt");
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonResponse(requestId,{ error: "Unauthorized" }, { status: 401 });
   }
 
   // 2. Rate limit
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const ipHash = hashIP(ip);
   const { success: rateLimitOk } = await adminRateLimit.limit(ipHash);
   if (!rateLimitOk) {
-    return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
+    return jsonResponse(requestId,{ error: "Rate limit exceeded" }, { status: 429 });
   }
 
   const supabase = createAdminClient();
@@ -43,11 +43,11 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   if (fetchError || !submission) {
     log.warn("submission not found");
-    return NextResponse.json({ error: "Submission not found" }, { status: 404 });
+    return jsonResponse(requestId,{ error: "Submission not found" }, { status: 404 });
   }
 
   if (submission.status !== "pending") {
-    return NextResponse.json({ error: `Submission is already ${submission.status}` }, { status: 400 });
+    return jsonResponse(requestId,{ error: `Submission is already ${submission.status}` }, { status: 400 });
   }
 
   // 4. Download from private bucket, upload to public artworks bucket
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   if (downloadError || !fileData) {
     log.error({ downloadError }, "failed to download submission image");
-    return NextResponse.json({ error: "Failed to retrieve image" }, { status: 500 });
+    return jsonResponse(requestId,{ error: "Failed to retrieve image" }, { status: 500 });
   }
 
   const buffer = Buffer.from(await fileData.arrayBuffer());
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   if (uploadError) {
     log.error({ uploadError }, "failed to upload to artworks bucket");
-    return NextResponse.json({ error: "Failed to publish image" }, { status: 500 });
+    return jsonResponse(requestId,{ error: "Failed to publish image" }, { status: 500 });
   }
 
   // 5. Get public URL
@@ -96,7 +96,7 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   if (artworkError || !artwork) {
     log.error({ artworkError }, "failed to insert artwork");
-    return NextResponse.json({ error: "Failed to create artwork" }, { status: 500 });
+    return jsonResponse(requestId,{ error: "Failed to create artwork" }, { status: 500 });
   }
 
   // 7. Update submission status
@@ -144,5 +144,5 @@ export async function POST(req: NextRequest, { params }: Params) {
   }
 
   log.info({ submissionId, artworkId: artwork.id }, "submission approved");
-  return NextResponse.json({ success: true, artwork_id: artwork.id }, { status: 200 });
+  return jsonResponse(requestId,{ success: true, artwork_id: artwork.id }, { status: 200 });
 }

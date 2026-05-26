@@ -1,9 +1,9 @@
 // app/api/v1/contests/photo/submit/route.ts
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { submissionRateLimit } from "@/lib/ratelimit";
-import { logger, generateRequestId } from "@/lib/logger";
+import { logger, generateRequestId, jsonResponse } from "@/lib/logger";
 import { z } from "zod";
 import sharp from "sharp";
 
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) {
     log.warn("unauthenticated submission attempt");
-    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    return jsonResponse(requestId,{ error: "Authentication required" }, { status: 401 });
   }
 
   const userId = session.user.id;
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
   const { success: rateLimitOk, reset } = await submissionRateLimit.limit(userId);
   if (!rateLimitOk) {
     log.warn({ userId }, "submission rate limit exceeded");
-    return NextResponse.json(
+    return jsonResponse(requestId,
       { error: "Too many submissions. Try again later.", reset_at: new Date(reset).toISOString() },
       { status: 429 }
     );
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
   try {
     formData = await req.formData();
   } catch {
-    return NextResponse.json({ error: "Invalid form data" }, { status: 400 });
+    return jsonResponse(requestId,{ error: "Invalid form data" }, { status: 400 });
   }
 
   const rawTitle = formData.get("title");
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
 
   if (!parsed.success) {
     log.warn({ errors: parsed.error.flatten() }, "validation failed");
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
+    return jsonResponse(requestId,{ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
 
   const { contest_id, title, description } = parsed.data;
@@ -78,13 +78,13 @@ export async function POST(req: NextRequest) {
     .single();
 
   if (contestError || !contest) {
-    return NextResponse.json({ error: "Contest not found" }, { status: 404 });
+    return jsonResponse(requestId,{ error: "Contest not found" }, { status: 404 });
   }
   if (contest.contest_type !== "photo" && contest.contest_type !== "ai_art") {
-    return NextResponse.json({ error: "This contest does not accept user submissions" }, { status: 400 });
+    return jsonResponse(requestId,{ error: "This contest does not accept user submissions" }, { status: 400 });
   }
   if (contest.status !== "upcoming") {
-    return NextResponse.json({ error: "This contest is not currently accepting submissions" }, { status: 400 });
+    return jsonResponse(requestId,{ error: "This contest is not currently accepting submissions" }, { status: 400 });
   }
 
   // 6. Check per-user submission count against max_submissions
@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
 
   const perUserMax = contest.max_submissions ?? 1;
   if ((userCount ?? 0) >= perUserMax) {
-    return NextResponse.json(
+    return jsonResponse(requestId,
       { error: perUserMax === 1 ? "You have already submitted to this contest" : `You have reached the submission limit of ${perUserMax} for this contest` },
       { status: 409 }
     );
@@ -112,21 +112,21 @@ export async function POST(req: NextRequest) {
       .neq("status", "rejected");
 
     if ((totalCount ?? 0) >= contest.max_submissions * 10) {
-      return NextResponse.json({ error: "This contest has reached its submission limit" }, { status: 400 });
+      return jsonResponse(requestId,{ error: "This contest has reached its submission limit" }, { status: 400 });
     }
   }
 
   // 8. Validate file server-side
   if (!file || typeof file === "string") {
-    return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
+    return jsonResponse(requestId,{ error: "No file uploaded" }, { status: 400 });
   }
 
   const blob = file as Blob;
   if (!ACCEPTED_MIME.has(blob.type)) {
-    return NextResponse.json({ error: "Only JPEG, PNG, and WebP images are accepted" }, { status: 400 });
+    return jsonResponse(requestId,{ error: "Only JPEG, PNG, and WebP images are accepted" }, { status: 400 });
   }
   if (blob.size > MAX_BYTES) {
-    return NextResponse.json({ error: "Image must be under 8 MB" }, { status: 400 });
+    return jsonResponse(requestId,{ error: "Image must be under 8 MB" }, { status: 400 });
   }
 
   // 9. Resize/compress with sharp — WebP, max 1600px longest edge, quality 85
@@ -139,7 +139,7 @@ export async function POST(req: NextRequest) {
       .toBuffer();
   } catch (err) {
     log.error({ err }, "sharp processing failed");
-    return NextResponse.json({ error: "Image processing failed" }, { status: 500 });
+    return jsonResponse(requestId,{ error: "Image processing failed" }, { status: 500 });
   }
 
   // 10. Upload to Supabase Storage (private bucket)
@@ -156,7 +156,7 @@ export async function POST(req: NextRequest) {
 
   if (uploadError) {
     log.error({ uploadError }, "storage upload failed");
-    return NextResponse.json({ error: "Upload failed. Please try again." }, { status: 500 });
+    return jsonResponse(requestId,{ error: "Upload failed. Please try again." }, { status: 500 });
   }
 
   // 11. Insert submission row
@@ -173,9 +173,9 @@ export async function POST(req: NextRequest) {
     log.error({ insertError }, "submission insert failed");
     // Clean up uploaded file
     await supabase.storage.from("photo-submissions-private").remove([storagePath]);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return jsonResponse(requestId,{ error: "Internal server error" }, { status: 500 });
   }
 
   log.info({ userId, contest_id }, "submission created successfully");
-  return NextResponse.json({ success: true }, { status: 200 });
+  return jsonResponse(requestId,{ success: true }, { status: 200 });
 }

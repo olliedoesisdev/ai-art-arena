@@ -1,9 +1,9 @@
 // app/api/v1/admin/submissions/[id]/reject/route.ts
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { adminRateLimit } from "@/lib/ratelimit";
-import { logger, generateRequestId } from "@/lib/logger";
+import { logger, generateRequestId, jsonResponse } from "@/lib/logger";
 import { getClientIP, hashIP } from "@/lib/utils";
 import { sendSubmissionRejected } from "@/lib/email";
 
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "admin") {
     log.warn("unauthorized reject attempt");
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonResponse(requestId,{ error: "Unauthorized" }, { status: 401 });
   }
 
   // 2. Rate limit
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const ipHash = hashIP(ip);
   const { success: rateLimitOk } = await adminRateLimit.limit(ipHash);
   if (!rateLimitOk) {
-    return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
+    return jsonResponse(requestId,{ error: "Rate limit exceeded" }, { status: 429 });
   }
 
   const supabase = createAdminClient();
@@ -42,11 +42,11 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   if (fetchError || !submission) {
     log.warn("submission not found");
-    return NextResponse.json({ error: "Submission not found" }, { status: 404 });
+    return jsonResponse(requestId,{ error: "Submission not found" }, { status: 404 });
   }
 
   if (submission.status === "rejected") {
-    return NextResponse.json({ error: "Submission is already rejected" }, { status: 400 });
+    return jsonResponse(requestId,{ error: "Submission is already rejected" }, { status: 400 });
   }
 
   // 4. Update submission status
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   if (error) {
     log.error({ error }, "failed to reject submission");
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return jsonResponse(requestId,{ error: "Internal server error" }, { status: 500 });
   }
 
   // 5. Email the submitter (best effort — never block the response)
@@ -85,5 +85,5 @@ export async function POST(req: NextRequest, { params }: Params) {
   }
 
   log.info({ submissionId }, "submission rejected");
-  return NextResponse.json({ success: true }, { status: 200 });
+  return jsonResponse(requestId,{ success: true }, { status: 200 });
 }

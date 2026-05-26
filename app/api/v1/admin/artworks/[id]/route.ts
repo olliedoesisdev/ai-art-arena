@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { auth } from "@/auth";
-import { NextRequest, NextResponse } from "next/server";
-import { logger, generateRequestId } from "@/lib/logger";
+import { NextRequest } from "next/server";
+import { logger, generateRequestId, jsonResponse } from "@/lib/logger";
 import { adminRateLimit } from "@/lib/ratelimit";
 import { getClientIP, hashIP } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
@@ -21,19 +21,19 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 
   const session = await auth();
   if (!session?.user || session.user.role !== "admin") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonResponse(requestId,{ error: "Unauthorized" }, { status: 401 });
   }
 
   const ipHash = hashIP(getClientIP(req) ?? "unknown");
   const { success: rateLimitOk } = await adminRateLimit.limit(`admin:${ipHash}`);
   if (!rateLimitOk) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    return jsonResponse(requestId,{ error: "Too many requests" }, { status: 429 });
   }
 
   const body = await req.json() as unknown;
   const parsed = editSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
+    return jsonResponse(requestId,{ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
 
   const { id } = await context.params;
@@ -46,7 +46,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     .single();
 
   if (!artwork) {
-    return NextResponse.json({ error: "Artwork not found" }, { status: 404 });
+    return jsonResponse(requestId,{ error: "Artwork not found" }, { status: 404 });
   }
 
   const { error } = await supabase
@@ -56,7 +56,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 
   if (error) {
     log.error({ error }, "failed to update artwork");
-    return NextResponse.json({ error: "Failed to update artwork" }, { status: 500 });
+    return jsonResponse(requestId,{ error: "Failed to update artwork" }, { status: 500 });
   }
 
   const contestType = (artwork.contests as unknown as { contest_type: string } | null)?.contest_type ?? "ai-art";
@@ -65,7 +65,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   revalidatePath(`/admin/contests/${artwork.contest_id}`);
 
   log.info({ artworkId: id }, "artwork updated");
-  return NextResponse.json({ success: true });
+  return jsonResponse(requestId,{ success: true });
 }
 
 // DELETE — remove artwork + storage file
@@ -75,13 +75,13 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
 
   const session = await auth();
   if (!session?.user || session.user.role !== "admin") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonResponse(requestId,{ error: "Unauthorized" }, { status: 401 });
   }
 
   const ipHash = hashIP(getClientIP(req) ?? "unknown");
   const { success: rateLimitOk } = await adminRateLimit.limit(`admin:${ipHash}`);
   if (!rateLimitOk) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    return jsonResponse(requestId,{ error: "Too many requests" }, { status: 429 });
   }
 
   const { id } = await context.params;
@@ -94,7 +94,7 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
     .single();
 
   if (!artwork) {
-    return NextResponse.json({ error: "Artwork not found" }, { status: 404 });
+    return jsonResponse(requestId,{ error: "Artwork not found" }, { status: 404 });
   }
 
   // Delete DB row first — if storage fails we can clean up manually
@@ -105,7 +105,7 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
 
   if (deleteError) {
     log.error({ deleteError }, "failed to delete artwork row");
-    return NextResponse.json({ error: "Failed to delete artwork" }, { status: 500 });
+    return jsonResponse(requestId,{ error: "Failed to delete artwork" }, { status: 500 });
   }
 
   // Best-effort storage cleanup — derive path from public URL
@@ -126,5 +126,5 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
   revalidatePath("/admin/artworks");
 
   log.info({ artworkId: id }, "artwork deleted");
-  return NextResponse.json({ success: true });
+  return jsonResponse(requestId,{ success: true });
 }
