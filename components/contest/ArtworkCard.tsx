@@ -289,8 +289,7 @@ export function ArtworkCard({
         {artwork.prompt && (
           <div className="mb-3.5">
             <div
-              className="mb-1.5 overflow-hidden font-mono text-[11px] leading-[1.55] text-text-muted"
-              style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}
+              className="mb-1.5 line-clamp-2 font-mono text-[11px] leading-[1.55] text-text-muted"
             >
               {artwork.prompt}
             </div>
