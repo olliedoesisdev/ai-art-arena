@@ -5,6 +5,7 @@ import Image from "next/image";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { ThemeBadge } from "./ThemeBadge";
+import { trackEvent } from "@/lib/gtag";
 
 interface SubmissionFormProps {
   contestId: string;
@@ -100,6 +101,7 @@ export function SubmissionForm({
       const data = await res.json();
 
       if (res.ok) {
+        trackEvent("artwork_submitted", { contest_id: contestId, contest_type: contestType });
         toast.success("Submission received — pending review.");
         router.push("/profile/me");
       } else {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackEvent } from "@/lib/gtag";
 
 const VALID = /^[a-zA-Z0-9_-]{3,30}$/;
 
@@ -24,6 +25,7 @@ export default function ChooseUsernamePage() {
     });
 
     if (res.ok) {
+      trackEvent("user_signed_up", { username });
       // Hard navigate — the jwt callback re-fetches username from DB whenever
       // token.username === null, so middleware will pass on this next request.
       window.location.replace("/");

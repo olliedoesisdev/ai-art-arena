@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackEvent } from "@/lib/gtag";
 
 interface Props {
   artworkId: string;
@@ -25,6 +26,7 @@ export function CommentForm({ artworkId }: Props) {
       });
 
       if (res.status === 201) {
+        trackEvent("comment_submitted", { artwork_id: artworkId });
         setStatus("success");
         setBody("");
       } else {

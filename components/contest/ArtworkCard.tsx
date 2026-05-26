@@ -163,6 +163,7 @@ export function ArtworkCard({
       const data = await res.json();
 
       if (res.ok) {
+        trackEvent("prompt_vote_submitted", { contest_id: contestId, artwork_id: artwork.id });
         setPromptVoted(true);
         setPromptScore(data.prompt_score ?? promptScore + 1);
         try { localStorage.setItem(PROMPT_VOTE_KEY(artwork.id), "1"); } catch { /* blocked */ }
