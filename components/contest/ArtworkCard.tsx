@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -84,13 +84,13 @@ export function ArtworkCard({
   const [isVoting, setIsVoting] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [voted, setVoted] = useState(hasVoted);
-  const [promptVoted, setPromptVoted] = useState(() => {
+  const [promptVoted, setPromptVoted] = useState(false);
+
+  useEffect(() => {
     try {
-      return typeof window !== "undefined"
-        ? localStorage.getItem(PROMPT_VOTE_KEY(artwork.id)) === "1"
-        : false;
-    } catch { return false; }
-  });
+      if (localStorage.getItem(PROMPT_VOTE_KEY(artwork.id)) === "1") setPromptVoted(true);
+    } catch { /* blocked */ }
+  }, [artwork.id]);
   const [promptScore, setPromptScore] = useState(artwork.prompt_score ?? 0);
   const [isPromptVoting, setIsPromptVoting] = useState(false);
   const [copied, setCopied] = useState(false);
