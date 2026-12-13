@@ -5,16 +5,13 @@ import { usePathname } from "next/navigation";
 
 interface Props {
   links: { href: string; label: string }[];
-  contestHref: string;
 }
 
-export function NavLinks({ links, contestHref }: Props) {
+export function NavLinks({ links }: Props) {
   const pathname = usePathname();
 
   function isActive(href: string) {
     if (href === "/") return pathname === "/";
-    // Contest link matches any /contest/* path
-    if (href === contestHref && pathname.startsWith("/contest/")) return true;
     return pathname.startsWith(href);
   }
 

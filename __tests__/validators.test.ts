@@ -1,135 +1,109 @@
-import { describe, it, expect } from 'vitest'
-import { CreateContestSchema, CreateArtworkSchema, UpdateProfileSchema } from '@/lib/validators'
-import { z } from 'zod'
+import { describe, expect, it } from "vitest";
+import { contestSchema, profileSchema, reviewSchema, submissionSchema, voteSchema } from "@/lib/validators";
 
-// Local schema mirroring comments/route.ts — tests the route's actual validation
-const CreateCommentSchema = z.object({
-  artwork_id: z.string().uuid(),
-  body: z.string().min(5).max(500),
-})
+const uuid = "123e4567-e89b-12d3-a456-426614174000";
 
-const validUUID = '123e4567-e89b-12d3-a456-426614174000'
+describe("voteSchema", () => {
+  it("accepts a UUID entry id", () => {
+    expect(voteSchema.safeParse({ entryId: uuid }).success).toBe(true);
+  });
 
-describe('CreateContestSchema', () => {
-  const validContest = {
-    contest_number: 1,
-    start_date: '2026-01-01T00:00:00.000Z',
-    end_date: '2026-01-08T00:00:00.000Z',
-    status: 'active' as const,
-    artwork_count: 6,
-  }
+  it.each([{}, { entryId: "" }, { entryId: "not-a-uuid" }, { entryId: 42 }])("rejects %j", (input) => {
+    expect(voteSchema.safeParse(input).success).toBe(false);
+  });
 
-  it('accepts a valid contest', () => {
-    expect(CreateContestSchema.safeParse(validContest).success).toBe(true)
-  })
+  it("drops unknown keys such as a client-supplied user id", () => {
+    const result = voteSchema.safeParse({ entryId: uuid, userId: uuid });
+    expect(result.success && "userId" in result.data).toBe(false);
+  });
+});
 
-  it('rejects contest_number of 0', () => {
-    expect(CreateContestSchema.safeParse({ ...validContest, contest_number: 0 }).success).toBe(false)
-  })
+describe("submissionSchema", () => {
+  it("trims the title and turns an empty description into null", () => {
+    const result = submissionSchema.safeParse({ contestNumber: "3", title: "  Dusk  ", description: "  " });
+    expect(result.success && result.data).toEqual({ contestNumber: 3, title: "Dusk", description: null });
+  });
 
-  it('rejects negative contest_number', () => {
-    expect(CreateContestSchema.safeParse({ ...validContest, contest_number: -1 }).success).toBe(false)
-  })
+  it("rejects an empty title and an over-long one", () => {
+    expect(submissionSchema.safeParse({ contestNumber: 1, title: "   " }).success).toBe(false);
+    expect(submissionSchema.safeParse({ contestNumber: 1, title: "x".repeat(101) }).success).toBe(false);
+  });
 
-  it('rejects invalid status', () => {
-    expect(CreateContestSchema.safeParse({ ...validContest, status: 'pending' }).success).toBe(false)
-  })
+  it("rejects a non-positive contest number", () => {
+    expect(submissionSchema.safeParse({ contestNumber: 0, title: "A" }).success).toBe(false);
+  });
+});
 
-  it('rejects artwork_count of 0', () => {
-    expect(CreateContestSchema.safeParse({ ...validContest, artwork_count: 0 }).success).toBe(false)
-  })
+describe("profileSchema", () => {
+  const base = { displayName: "", bio: "", websiteUrl: "", isPublic: true };
 
-  it('rejects artwork_count above 50', () => {
-    expect(CreateContestSchema.safeParse({ ...validContest, artwork_count: 51 }).success).toBe(false)
-  })
+  it("accepts empty optional fields as null", () => {
+    const result = profileSchema.safeParse(base);
+    expect(result.success && result.data).toEqual({ displayName: null, bio: null, websiteUrl: null, isPublic: true });
+  });
 
-  it('defaults status to active when omitted', () => {
-    const withoutStatus = { contest_number: validContest.contest_number, start_date: validContest.start_date, end_date: validContest.end_date, artwork_count: validContest.artwork_count }
-    const result = CreateContestSchema.safeParse(withoutStatus)
-    expect(result.success).toBe(true)
-    if (result.success) expect(result.data.status).toBe('active')
-  })
-})
+  it.each(["javascript:alert(1)", "http://example.com", "data:text/html,hi", "https://exa mple.com"])(
+    "rejects unsafe website %s",
+    (websiteUrl) => {
+      expect(profileSchema.safeParse({ ...base, websiteUrl }).success).toBe(false);
+    },
+  );
 
-describe('CreateArtworkSchema', () => {
-  const validArtwork = {
-    contest_id: validUUID,
-    image_url: 'https://example.com/img.webp',
-    title: 'My Artwork',
-    prompt: 'A beautiful landscape',
-  }
+  it("accepts an https website", () => {
+    expect(profileSchema.safeParse({ ...base, websiteUrl: "https://example.com/me" }).success).toBe(true);
+  });
 
-  it('accepts a valid artwork', () => {
-    expect(CreateArtworkSchema.safeParse(validArtwork).success).toBe(true)
-  })
+  it("caps bio at 300 characters", () => {
+    expect(profileSchema.safeParse({ ...base, bio: "x".repeat(301) }).success).toBe(false);
+  });
+});
 
-  it('accepts artwork without prompt', () => {
-    const withoutPrompt = { contest_id: validArtwork.contest_id, image_url: validArtwork.image_url, title: validArtwork.title }
-    expect(CreateArtworkSchema.safeParse(withoutPrompt).success).toBe(true)
-  })
+describe("contestSchema", () => {
+  const valid = {
+    contestNumber: "1",
+    title: "Neon",
+    description: "",
+    contestType: "photo",
+    theme: "",
+    themeDescription: "",
+    submissionsOpenAt: "2026-12-01T00:00:00.000Z",
+    startDate: "2026-12-10T00:00:00.000Z",
+    endDate: "2026-12-12T00:00:00.000Z",
+    maxEntriesPerUser: "1",
+    maxEntries: null,
+    published: false,
+  };
 
-  it('rejects non-UUID contest_id', () => {
-    expect(CreateArtworkSchema.safeParse({ ...validArtwork, contest_id: 'not-a-uuid' }).success).toBe(false)
-  })
+  it("accepts a valid contest", () => {
+    expect(contestSchema.safeParse(valid).success).toBe(true);
+  });
 
-  it('rejects non-URL image_url', () => {
-    expect(CreateArtworkSchema.safeParse({ ...validArtwork, image_url: 'not-a-url' }).success).toBe(false)
-  })
+  it("requires voting to close after it opens", () => {
+    const result = contestSchema.safeParse({ ...valid, endDate: valid.startDate });
+    expect(result.success).toBe(false);
+  });
 
-  it('rejects empty title', () => {
-    expect(CreateArtworkSchema.safeParse({ ...validArtwork, title: '' }).success).toBe(false)
-  })
+  it("requires submissions to open before voting", () => {
+    const result = contestSchema.safeParse({ ...valid, submissionsOpenAt: valid.startDate });
+    expect(result.success).toBe(false);
+  });
 
-  it('rejects title over 100 chars', () => {
-    expect(CreateArtworkSchema.safeParse({ ...validArtwork, title: 'a'.repeat(101) }).success).toBe(false)
-  })
+  it("rejects dates without a time zone", () => {
+    expect(contestSchema.safeParse({ ...valid, startDate: "2026-12-10T00:00" }).success).toBe(false);
+  });
 
-  it('rejects prompt over 500 chars', () => {
-    expect(CreateArtworkSchema.safeParse({ ...validArtwork, prompt: 'a'.repeat(501) }).success).toBe(false)
-  })
-})
+  it("rejects an unknown contest type", () => {
+    expect(contestSchema.safeParse({ ...valid, contestType: "video" }).success).toBe(false);
+  });
+});
 
-describe('CreateCommentSchema', () => {
-  const validComment = {
-    artwork_id: validUUID,
-    body: 'Great artwork!',
-  }
+describe("reviewSchema", () => {
+  it("accepts approve and reject decisions", () => {
+    expect(reviewSchema.safeParse({ entryId: uuid, decision: "approve" }).success).toBe(true);
+    expect(reviewSchema.safeParse({ entryId: uuid, decision: "reject", reason: "Off theme" }).success).toBe(true);
+  });
 
-  it('accepts a valid comment', () => {
-    expect(CreateCommentSchema.safeParse(validComment).success).toBe(true)
-  })
-
-  it('rejects a body shorter than 5 chars', () => {
-    expect(CreateCommentSchema.safeParse({ ...validComment, body: 'Hi' }).success).toBe(false)
-  })
-
-  it('rejects a body longer than 500 chars', () => {
-    expect(CreateCommentSchema.safeParse({ ...validComment, body: 'a'.repeat(501) }).success).toBe(false)
-  })
-
-  it('rejects a non-UUID artwork_id', () => {
-    expect(CreateCommentSchema.safeParse({ ...validComment, artwork_id: 'bad' }).success).toBe(false)
-  })
-})
-
-describe('UpdateProfileSchema', () => {
-  it('accepts a valid name', () => {
-    expect(UpdateProfileSchema.safeParse({ name: 'Alice' }).success).toBe(true)
-  })
-
-  it('accepts a valid avatar_url', () => {
-    expect(UpdateProfileSchema.safeParse({ avatar_url: 'https://example.com/avatar.png' }).success).toBe(true)
-  })
-
-  it('accepts empty object (all fields optional)', () => {
-    expect(UpdateProfileSchema.safeParse({}).success).toBe(true)
-  })
-
-  it('rejects a name over 100 chars', () => {
-    expect(UpdateProfileSchema.safeParse({ name: 'a'.repeat(101) }).success).toBe(false)
-  })
-
-  it('rejects an invalid avatar_url', () => {
-    expect(UpdateProfileSchema.safeParse({ avatar_url: 'not-a-url' }).success).toBe(false)
-  })
-})
+  it("rejects any other decision", () => {
+    expect(reviewSchema.safeParse({ entryId: uuid, decision: "publish" }).success).toBe(false);
+  });
+});

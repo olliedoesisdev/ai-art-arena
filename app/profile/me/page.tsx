@@ -1,16 +1,9 @@
-import { auth } from "@/auth";
 import { redirect } from "next/navigation";
+import { requireUsername } from "@/lib/auth/viewer";
+import { paths } from "@/lib/urls";
 
+/** Stable link to "my profile" for places that do not know the username. */
 export default async function MyProfilePage() {
-  const session = await auth();
-
-  if (!session?.user?.id) {
-    redirect("/signin?callbackUrl=/profile/me");
-  }
-
-  const username = (session.user as { username?: string | null }).username;
-  if (username) {
-    redirect(`/profile/${username}`);
-  }
-  redirect("/onboarding/username");
+  const viewer = await requireUsername("/profile/me");
+  redirect(paths.profile(viewer.username!));
 }

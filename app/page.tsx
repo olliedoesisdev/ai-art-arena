@@ -1,544 +1,109 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE_URL } from "@/lib/site";
-import { createPublicClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
+import { listArchivedContests, listContests } from "@/lib/data/contests";
+import { absoluteUrl, paths } from "@/lib/urls";
+import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 import { JsonLd } from "@/components/layout/JsonLd";
-import { VoteTicker } from "@/components/home/VoteTicker";
+import { ContestCard } from "@/components/contest/ContestCard";
 import { LastWinner } from "@/components/home/LastWinner";
+import { StatCard } from "@/components/home/StatCard";
 import { StepCard } from "@/components/home/StepCard";
-import { PostCard } from "@/components/home/PostCard";
-import { ALL_POSTS } from "@/lib/blog";
-import { EmailCapture } from "@/components/home/EmailCapture";
 
-export const revalidate = 60;
+const description = `${SITE_NAME} runs AI art and photography contests decided by public vote. Sign up, vote once per contest, or submit your own work.`;
 
 export const metadata: Metadata = {
-  title: "Directed Output — AI-assisted development done with intention",
-  description:
-    "Vibe coding gets you to version one. Directed Output gets you to something you would actually put your name on. Follow the build log as AI Art Arena is built in public.",
-  alternates: { canonical: SITE_URL },
-  openGraph: {
-    title: "Directed Output — AI-assisted development done with intention",
-    description:
-      "Vibe coding gets you to version one. Directed Output gets you to something you would actually put your name on.",
-    url: SITE_URL,
-    siteName: "Directed Output",
-    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "Directed Output" }],
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Directed Output",
-    description: "Vibe coding gets you to version one. Directed Output gets you to something you would actually put your name on.",
-    images: [`${SITE_URL}/og-image.png`],
-  },
+  title: `${SITE_NAME}: ${SITE_TAGLINE}`,
+  description,
+  alternates: { canonical: absoluteUrl(paths.home()) },
+  openGraph: { title: SITE_NAME, description, url: absoluteUrl(paths.home()), siteName: SITE_NAME, type: "website" },
+  twitter: { card: "summary_large_image", title: SITE_NAME, description },
 };
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
-    {
-      "@type": "WebSite",
-      name: "Directed Output",
-      description: "AI-assisted development done with intention. Building AI Art Arena in public.",
-      url: SITE_URL,
-      author: { "@type": "Person", name: "Oliver White", url: SITE_URL },
-    },
-    {
-      "@type": "Organization",
-      name: "Directed Output",
-      url: SITE_URL,
-      description: "AI-assisted development methodology and portfolio. Built by Oliver White.",
-      founder: { "@type": "Person", name: "Oliver White" },
-    },
+    { "@type": "WebSite", name: SITE_NAME, description, url: absoluteUrl(paths.home()) },
+    { "@type": "Organization", name: SITE_NAME, url: absoluteUrl(paths.home()) },
   ],
 };
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
+async function getStats() {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("get_homepage_stats");
+  return data?.[0] ?? null;
+}
 
 export default async function HomePage() {
-  const supabase = createPublicClient();
+  const [contests, archived, stats] = await Promise.all([listContests(), listArchivedContests(), getStats()]);
 
-  // Last winner — highest-voted artwork from the most recent archived contest
-  const { data: lastContestRows } = await supabase
-    .from("contests")
-    .select("id, contest_number, contest_type")
-    .eq("status", "archived")
-    .order("contest_number", { ascending: false })
-    .limit(1);
-
-  const lastContest = lastContestRows?.[0];
-
-  const { data: winnerRows } = lastContest
-    ? await supabase
-        .from("artworks")
-        .select("id, title, image_url, vote_count, contest_id")
-        .eq("contest_id", lastContest.id)
-        .order("vote_count", { ascending: false })
-        .limit(1)
-    : { data: null };
-
-  const winner = winnerRows?.[0];
-
-  const featuredPosts = ALL_POSTS.filter((p) => p.featured);
-  const recentPosts = featuredPosts.length > 0 ? featuredPosts : ALL_POSTS.slice(0, 3);
+  const live = contests.filter((c) => c.phase === "active");
+  const upcoming = contests.filter((c) => c.phase === "upcoming").reverse();
+  const featured = live.length > 0 ? live : upcoming.slice(0, 2);
+  const latest = archived.find((c) => c.winner !== null);
 
   return (
     <>
       <JsonLd data={jsonLd} />
-
-      {/* ── Vote ticker — sits between nav and page content ── */}
-      <VoteTicker />
-
-      <div className="animate-page" style={{ paddingTop: "0", paddingBottom: "100px" }}>
-
+      <div className="animate-page" style={{ paddingBottom: "100px" }}>
         <div className="shell">
-
-          {/* ── Hero ── */}
-          <section style={{ marginBottom: "80px", paddingTop: "60px" }}>
-            <p
-              style={{
-                fontSize: "11px",
-                fontWeight: 600,
-                letterSpacing: "0.2em",
-                textTransform: "uppercase",
-                color: "var(--color-purple-light)",
-                fontFamily: "var(--font-dm-mono)",
-                marginBottom: "20px",
-              }}
-            >
-              Directed Output
-            </p>
-
+          <section style={{ padding: "64px 0 56px" }}>
+            <p className="eyebrow">{SITE_TAGLINE}</p>
             <h1
               style={{
                 fontFamily: "var(--font-syne)",
                 fontSize: "clamp(2.25rem, 6vw, 3.75rem)",
                 fontWeight: 800,
                 letterSpacing: "-0.04em",
-                color: "var(--color-text)",
-                margin: "0 0 24px",
                 lineHeight: 1.05,
-                maxWidth: "780px",
+                color: "var(--color-text)",
+                margin: "0 0 20px",
+                maxWidth: "760px",
               }}
             >
-              Vibe coding gets you to version one.
-              <br />
-              <span style={{ color: "var(--color-text-muted)" }}>
-                Directed Output gets you to something
-                you would actually put your name on.
-              </span>
+              Art contests decided by the crowd.
             </h1>
-
-            <p
-              style={{
-                fontSize: "1.0625rem",
-                color: "var(--color-text-muted)",
-                maxWidth: "560px",
-                lineHeight: 1.7,
-                margin: "0 0 36px",
-              }}
-            >
-              AI-assisted development done with intention. Every decision
-              behind this project is documented in{" "}
-              <Link href="/blog" className="link-inline">
-                the build log
-              </Link>
-              . The methodology is at{" "}
-              <Link href="/process" className="link-inline">
-                the refinement loop
-              </Link>
-              . Built by{" "}
-              <Link href="/about" className="link-inline">
-                Oliver White
-              </Link>
-              .
+            <p className="lede" style={{ fontSize: "1.0625rem" }}>
+              AI art and photography go head to head. Everyone with a verified account gets one vote per contest, and
+              anyone can submit their own work when entries open.
             </p>
-
             <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-              <Link
-                href="/process"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  background: "var(--color-purple)",
-                  color: "#fff",
-                  fontFamily: "var(--font-syne)",
-                  fontSize: "0.9375rem",
-                  fontWeight: 700,
-                  padding: "12px 24px",
-                  borderRadius: "100px",
-                  textDecoration: "none",
-                  letterSpacing: "-0.01em",
-                }}
-              >
-                How Directed Output works →
+              <Link href={live[0] ? paths.contest(live[0].contestNumber) : paths.contests()} className="btn btn-primary">
+                {live[0] ? "Vote now" : "See contests"}
               </Link>
-              <Link
-                href="/blog"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  background: "transparent",
-                  color: "var(--color-text-muted)",
-                  fontFamily: "var(--font-syne)",
-                  fontSize: "0.9375rem",
-                  fontWeight: 600,
-                  padding: "12px 24px",
-                  borderRadius: "100px",
-                  textDecoration: "none",
-                  border: "1px solid var(--color-border-subtle)",
-                  letterSpacing: "-0.01em",
-                }}
-              >
-                Follow the build →
-              </Link>
+              <Link href={paths.archive()} className="btn btn-ghost">Past winners</Link>
             </div>
           </section>
 
-          {/* ── Contrast block ── */}
-          <section style={{ marginBottom: "80px" }}>
-            <p
-              style={{
-                fontSize: "11px",
-                fontWeight: 600,
-                letterSpacing: "0.2em",
-                textTransform: "uppercase",
-                color: "var(--color-purple-light)",
-                fontFamily: "var(--font-dm-mono)",
-                marginBottom: "24px",
-              }}
-            >
-              The difference
-            </p>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: "12px",
-              }}
-            >
-              {/* Vibe coding */}
-              <div
-                style={{
-                  background: "var(--color-status-error-dim)",
-                  border: "1px solid var(--color-status-error-border)",
-                  borderRadius: "14px",
-                  padding: "28px",
-                }}
-              >
-                <p
-                  style={{
-                    fontFamily: "var(--font-dm-mono)",
-                    fontSize: "10px",
-                    fontWeight: 700,
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
-                    color: "var(--color-status-error)",
-                    margin: "0 0 20px",
-                  }}
-                >
-                  Vibe coding
-                </p>
-                <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: "10px" }}>
-                  {[
-                    "One prompt, accept all",
-                    "Fast to start — slow to fix",
-                    "Can not explain what it built",
-                    "Breaks in production",
-                    "AI drives, you passenger",
-                  ].map((item) => (
-                    <li
-                      key={item}
-                      style={{
-                        fontSize: "0.875rem",
-                        color: "var(--color-text-muted)",
-                        lineHeight: 1.5,
-                        display: "flex",
-                        gap: "10px",
-                        alignItems: "flex-start",
-                      }}
-                    >
-                      <span style={{ color: "var(--color-status-error)", flexShrink: 0 }}>·</span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Directed Output */}
-              <div
-                style={{
-                  background: "var(--color-status-success-dim)",
-                  border: "1px solid var(--color-status-success-border)",
-                  borderRadius: "14px",
-                  padding: "28px",
-                }}
-              >
-                <p
-                  style={{
-                    fontFamily: "var(--font-dm-mono)",
-                    fontSize: "10px",
-                    fontWeight: 700,
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
-                    color: "var(--color-status-success)",
-                    margin: "0 0 20px",
-                  }}
-                >
-                  Directed Output
-                </p>
-                <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: "10px" }}>
-                  {[
-                    "A conversation you refuse to end until it is right",
-                    "Fast to start — and finish",
-                    "Can explain every line",
-                    "Ships with confidence",
-                    "You drive, AI builds",
-                  ].map((item) => (
-                    <li
-                      key={item}
-                      style={{
-                        fontSize: "0.875rem",
-                        color: "var(--color-text-muted)",
-                        lineHeight: 1.5,
-                        display: "flex",
-                        gap: "10px",
-                        alignItems: "flex-start",
-                      }}
-                    >
-                      <span style={{ color: "var(--color-status-success)", flexShrink: 0 }}>·</span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            <div style={{ marginTop: "16px", textAlign: "center" }}>
-              <Link
-                href="/process"
-                style={{
-                  fontFamily: "var(--font-dm-mono)",
-                  fontSize: "12px",
-                  color: "var(--color-purple-light)",
-                  textDecoration: "none",
-                  letterSpacing: "0.04em",
-                }}
-              >
-                Read how the methodology works →
-              </Link>
-            </div>
-          </section>
-
-          {/* ── Proof strip ── */}
-          <section style={{ marginBottom: "80px" }}>
-            <p
-              style={{
-                fontSize: "11px",
-                fontWeight: 600,
-                letterSpacing: "0.2em",
-                textTransform: "uppercase",
-                color: "var(--color-purple-light)",
-                fontFamily: "var(--font-dm-mono)",
-                marginBottom: "12px",
-              }}
-            >
-              This methodology built something real
-            </p>
-            <p
-              style={{
-                fontSize: "1rem",
-                color: "var(--color-text-muted)",
-                maxWidth: "560px",
-                lineHeight: 1.65,
-                margin: "0 0 32px",
-              }}
-            >
-              AI Art Arena is a live voting contest platform built entirely
-              through the Directed Output process. Every decision is
-              documented. Every line is understood.{" "}
-              <Link href="/contests" className="link-inline">
-                See the project →
-              </Link>
-            </p>
-
-          </section>
-
-          {/* ── Refinement loop ── */}
-          <section style={{ marginBottom: "80px" }}>
-            <p
-              style={{
-                fontSize: "11px",
-                fontWeight: 600,
-                letterSpacing: "0.2em",
-                textTransform: "uppercase",
-                color: "var(--color-purple-light)",
-                fontFamily: "var(--font-dm-mono)",
-                marginBottom: "24px",
-              }}
-            >
-              How it works
-            </p>
-
-            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-              <StepCard
-                number="01"
-                title="Start rough"
-                body="Get something on the table. The first prompt does not need to be perfect — it needs to be honest about what you want."
-              />
-              <StepCard
-                number="02"
-                title="Evaluate critically"
-                body="Do not ask if it works. Ask if you understand it. Could you debug this at 2am when production breaks?"
-              />
-              <StepCard
-                number="03"
-                title="Redirect with specificity"
-                body="Vague follow-ups get vague results. The more precisely you describe what is wrong, the closer the next response gets."
-              />
-              <StepCard
-                number="04"
-                title="Repeat"
-                body="As many times as it takes. Each pass deepens your understanding and sharpens the output."
-              />
-              <StepCard
-                number="05"
-                title="Ship when you own it"
-                body="Not when it looks done — when you can explain every line. That is the difference."
-              />
-            </div>
-
-            <div style={{ marginTop: "20px" }}>
-              <Link
-                href="/process"
-                style={{
-                  fontFamily: "var(--font-dm-mono)",
-                  fontSize: "12px",
-                  color: "var(--color-purple-light)",
-                  textDecoration: "none",
-                  letterSpacing: "0.04em",
-                }}
-              >
-                Read the full process →
-              </Link>
-            </div>
-          </section>
-
-          {/* ── Build log teaser ── */}
-          <section style={{ marginBottom: "80px" }}>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "baseline",
-                justifyContent: "space-between",
-                marginBottom: "24px",
-                flexWrap: "wrap",
-                gap: "12px",
-              }}
-            >
-              <p
-                style={{
-                  fontSize: "11px",
-                  fontWeight: 600,
-                  letterSpacing: "0.2em",
-                  textTransform: "uppercase",
-                  color: "var(--color-purple-light)",
-                  fontFamily: "var(--font-dm-mono)",
-                  margin: 0,
-                }}
-              >
-                From the build log
-              </p>
-              <Link
-                href="/blog"
-                style={{
-                  fontFamily: "var(--font-dm-mono)",
-                  fontSize: "12px",
-                  color: "var(--color-text-muted)",
-                  textDecoration: "none",
-                  letterSpacing: "0.04em",
-                }}
-              >
-                All posts →
-              </Link>
-            </div>
-
-            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-              {recentPosts.map((post) => (
-                <PostCard
-                  key={post.slug}
-                  slug={post.slug}
-                  title={post.title}
-                  excerpt={post.excerpt}
-                  tags={post.tags}
-                  readingTime={post.readingTime}
-                />
-              ))}
-            </div>
-          </section>
-
-          {/* ── Email capture ── */}
-          <section style={{ marginBottom: "80px" }}>
-            <div
-              style={{
-                background: "var(--color-bg-surface)",
-                border: "1px solid var(--color-border-subtle)",
-                borderRadius: "14px",
-                padding: "48px",
-                textAlign: "center",
-              }}
-            >
-              <p
-                style={{
-                  fontSize: "11px",
-                  fontWeight: 600,
-                  letterSpacing: "0.2em",
-                  textTransform: "uppercase",
-                  color: "var(--color-purple-light)",
-                  fontFamily: "var(--font-dm-mono)",
-                  marginBottom: "16px",
-                }}
-              >
-                Follow the build
-              </p>
-              <h2
-                style={{
-                  fontFamily: "var(--font-syne)",
-                  fontSize: "clamp(1.5rem, 3vw, 2rem)",
-                  fontWeight: 800,
-                  letterSpacing: "-0.03em",
-                  color: "var(--color-text)",
-                  margin: "0 0 12px",
-                  lineHeight: 1.1,
-                }}
-              >
-                Every decision documented.
-              </h2>
-              <p
-                style={{
-                  fontSize: "0.9375rem",
-                  color: "var(--color-text-muted)",
-                  maxWidth: "440px",
-                  margin: "0 auto 32px",
-                  lineHeight: 1.65,
-                }}
-              >
-                The dead ends, the redirects, the fifth iteration that finally
-                made sense. No noise. Just the work.
-              </p>
-              <EmailCapture />
-            </div>
-          </section>
-
-          {/* ── Last winner ── */}
-          {winner && lastContest && (
-            <LastWinner artwork={winner} contestNumber={lastContest.contest_number} contestType={lastContest.contest_type ?? "ai_art"} />
+          {stats && (
+            <section aria-label="Totals" style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginBottom: "72px" }}>
+              <StatCard value={stats.total_votes.toLocaleString()} label="Votes cast" />
+              <StatCard value={stats.total_entries.toLocaleString()} label="Entries" />
+              <StatCard value={stats.total_contests.toLocaleString()} label="Contests" />
+            </section>
           )}
 
+          {featured.length > 0 && (
+            <section style={{ marginBottom: "72px" }}>
+              <h2 className="section-title">{live.length > 0 ? "Voting now" : "Coming up"}</h2>
+              <div className="grid-2">
+                {featured.map((contest, i) => (
+                  <ContestCard key={contest.id} contest={contest} priority={i === 0} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section style={{ marginBottom: "72px" }}>
+            <h2 className="section-title">How it works</h2>
+            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+              <StepCard number="01" title="Create an account" body="Sign up with GitHub, a magic link or a password, then confirm your email." />
+              <StepCard number="02" title="Vote once" body="Pick your favorite entry in each contest. One vote per person, and it cannot be changed." />
+              <StepCard number="03" title="Enter your work" body="When a contest opens for submissions, upload your piece. Approved entries go live when voting starts." />
+            </div>
+          </section>
+
+          {latest?.winner && <LastWinner contest={latest} winner={latest.winner} />}
         </div>
       </div>
     </>

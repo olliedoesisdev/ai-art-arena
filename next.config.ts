@@ -6,14 +6,10 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-ELG6RW124G",
   },
   serverExternalPackages: ["pino", "pino-pretty", "sharp"],
-  async redirects() {
-    return [
-      {
-        source: "/contest/:id",
-        destination: "/contests/ai-art/:id",
-        permanent: true,
-      },
-    ];
+  experimental: {
+    // Image uploads go through server actions. 4 MB files + form overhead;
+    // Vercel caps function request bodies at 4.5 MB regardless.
+    serverActions: { bodySizeLimit: "4.5mb" },
   },
   images: {
     remotePatterns: [

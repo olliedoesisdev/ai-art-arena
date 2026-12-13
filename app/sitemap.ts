@@ -1,65 +1,36 @@
-import { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
 import { createPublicClient } from "@/lib/supabase/server";
-import { SITE_URL } from "@/lib/site";
-import { ALL_POSTS } from "@/lib/blog";
+import { absoluteUrl, paths } from "@/lib/urls";
+import { toPhase } from "@/lib/contests";
 
-const BASE = SITE_URL;
+export const revalidate = 3600;
 
+/** Public pages only. Anonymous RLS already hides drafts and unapproved entries. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createPublicClient();
+  const { data: contests } = await supabase
+    .from("contests")
+    .select("contest_number, end_date, updated_at, contest_phase")
+    .order("contest_number", { ascending: false });
 
-  const [{ data: contests }, { data: active }] = await Promise.all([
-    supabase
-      .from("contests")
-      .select("id, contest_type, end_date")
-      .eq("status", "archived")
-      .order("contest_number", { ascending: false }),
-    supabase
-      .from("contests")
-      .select("id, contest_type")
-      .eq("status", "active")
-      .limit(1)
-      .maybeSingle(),
-  ]);
+  const contestUrls: MetadataRoute.Sitemap = (contests ?? []).map((c) => {
+    const phase = toPhase(c.contest_phase);
+    return {
+      url: absoluteUrl(paths.contest(c.contest_number)),
+      lastModified: new Date(phase === "archived" ? c.end_date : c.updated_at),
+      changeFrequency: phase === "archived" ? "never" : "hourly",
+      priority: phase === "active" ? 0.9 : 0.6,
+    };
+  });
 
-  const archiveUrls: MetadataRoute.Sitemap = (contests ?? []).map((c) => ({
-    url: `${BASE}/contests/${c.contest_type === "photo" ? "photo" : "ai-art"}/${c.id}`,
-    lastModified: new Date(c.end_date),
-    changeFrequency: "never",
-    priority: 0.6,
-  }));
-
-  const contestUrls: MetadataRoute.Sitemap = active?.id
-    ? [{
-        url: `${BASE}/contests/${active.contest_type === "photo" ? "photo" : "ai-art"}/${active.id}`,
-        lastModified: new Date(),
-        changeFrequency: "hourly",
-        priority: 0.9,
-      }]
-    : [];
-
-  const blogUrls: MetadataRoute.Sitemap = ALL_POSTS.map((post) => ({
-    url: `${BASE}/blog/${post.slug}`,
-    lastModified: new Date(post.publishedAt),
-    changeFrequency: (post.featured ? "weekly" : "monthly") as "weekly" | "monthly",
-    priority: post.featured ? 0.9 : 0.7,
-  }));
-
+  const now = new Date();
   return [
-    { url: BASE, lastModified: new Date(), changeFrequency: "daily", priority: 1 },
-    { url: `${BASE}/about`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.9 },
-    { url: `${BASE}/process`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.9 },
-    { url: `${BASE}/vs-vibe-coding`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
+    { url: absoluteUrl(paths.home()), lastModified: now, changeFrequency: "daily", priority: 1 },
+    { url: absoluteUrl(paths.contests()), lastModified: now, changeFrequency: "daily", priority: 0.9 },
+    { url: absoluteUrl(paths.archive()), lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: absoluteUrl(paths.leaderboard()), lastModified: now, changeFrequency: "daily", priority: 0.7 },
     ...contestUrls,
-    { url: `${BASE}/contests`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
-    { url: `${BASE}/archive`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
-    { url: `${BASE}/leaderboard`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.7 },
-    { url: `${BASE}/blog`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.7 },
-    ...blogUrls,
-    { url: `${BASE}/join`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${BASE}/signin`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.3 },
-    { url: `${BASE}/privacy`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.3 },
-    { url: `${BASE}/terms`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.3 },
-    ...archiveUrls,
+    { url: absoluteUrl(paths.privacy()), changeFrequency: "yearly", priority: 0.2 },
+    { url: absoluteUrl(paths.terms()), changeFrequency: "yearly", priority: 0.2 },
   ];
 }

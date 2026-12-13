@@ -1,116 +1,84 @@
-﻿import { createPublicClient } from "@/lib/supabase/server";
-import { SITE_URL } from "@/lib/site";
-import { ArchiveCard } from "@/components/archive/ArchiveCard";
-import { JsonLd } from "@/components/layout/JsonLd";
-import { Contest, Artwork } from "@/lib/types";
+﻿import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { listArchivedContests } from "@/lib/data/contests";
+import { CONTEST_TYPE_LABEL, contestTitle, formatContestDate } from "@/lib/contests";
+import { absoluteUrl, paths } from "@/lib/urls";
+import { SITE_NAME } from "@/lib/site";
 
-export const revalidate = 3600;
+const title = `Past contests and winners | ${SITE_NAME}`;
+const description = `Final results and winning entries from every finished ${SITE_NAME} contest.`;
 
-export const metadata = {
-  title: "Archive — AI Art Arena",
-  description: "Browse past AI Art Arena contests and their winning artworks.",
-  alternates: { canonical: `${SITE_URL}/archive` },
-  openGraph: {
-    title: "Archive — AI Art Arena",
-    description: "Browse past AI Art Arena contests and their winning artworks.",
-    url: `${SITE_URL}/archive`,
-    siteName: "Directed Output",
-    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "AI Art Arena contest archive" }],
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Archive — AI Art Arena",
-    description: "Browse past AI Art Arena contests and their winning artworks.",
-    images: [`${SITE_URL}/og-image.png`],
-  },
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: absoluteUrl(paths.archive()) },
+  openGraph: { title, description, url: absoluteUrl(paths.archive()), siteName: SITE_NAME, type: "website" },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export default async function ArchivePage() {
-  const supabase = createPublicClient();
-
-  const { data: contests } = await supabase
-    .from("contests")
-    .select("id, contest_number, contest_type, start_date, end_date, status, artwork_count, created_at, updated_at, artworks(id, image_url, title, vote_count, contest_id, prompt, created_at, updated_at)")
-    .eq("status", "archived")
-    .order("contest_number", { ascending: false });
-
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: "AI Art Arena — Contest Archive",
-    description: "Every past daily AI art voting contest, final standings, and winner on record.",
-    url: `${SITE_URL}/archive`,
-    isPartOf: { "@type": "WebSite", name: "AI Art Arena", url: SITE_URL },
-    ...(contests && contests.length > 0 ? {
-      hasPart: contests.map((c) => ({
-        "@type": "Event",
-        name: `AI Art Arena — Contest #${c.contest_number}`,
-        url: `${SITE_URL}/archive/${c.contest_number}`,
-        startDate: c.start_date,
-        endDate: c.end_date,
-        eventStatus: "https://schema.org/EventEnded",
-        eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
-      })),
-    } : {}),
-  };
+  const contests = await listArchivedContests();
 
   return (
     <div className="animate-page" style={{ paddingTop: "48px", paddingBottom: "80px" }}>
       <div className="shell">
-        <JsonLd data={jsonLd} />
-        <p
-          style={{
-            fontSize: "11px",
-            fontWeight: 600,
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-            color: "var(--color-purple-light)",
-            marginBottom: "16px",
-          }}
-        >
-          Hall of fame
-        </p>
-        <h1
-          style={{
-            fontFamily: "var(--font-syne)",
-            fontWeight: 800,
-            fontSize: "clamp(2rem, 5vw, 3rem)",
-            letterSpacing: "-0.03em",
-            color: "var(--color-text)",
-            marginBottom: "12px",
-          }}
-        >
-          Contest Archive
-        </h1>
-        <p style={{ color: "var(--color-text-muted)", fontSize: "15px", margin: "0 0 48px" }}>
-          Every past contest, final votes, and winner on record.
-        </p>
+        <p className="eyebrow">Hall of fame</p>
+        <h1 className="page-title">Past contests</h1>
+        <p className="lede">Every finished contest and the entry that won it. Open a contest to see the full results.</p>
 
-        {!contests || contests.length === 0 ? (
-          <div
-            style={{
-              textAlign: "center",
-              padding: "80px 20px",
-              background: "var(--color-bg-surface)",
-              border: "1px solid rgba(139,92,246,0.12)",
-              borderRadius: "14px",
-            }}
-          >
-            <p style={{ fontSize: "0.875rem", color: "var(--color-text-muted)" }}>
-              No archived contests yet. Check back after the first contest ends.
+        {contests.length === 0 ? (
+          <div className="panel" style={{ textAlign: "center" }}>
+            <p style={{ margin: "0 0 16px", color: "var(--color-text-muted)", fontSize: "0.875rem" }}>
+              No contest has finished yet.
             </p>
+            <Link href={paths.contests()} className="btn">See current contests</Link>
           </div>
         ) : (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-              gap: "16px",
-            }}
-          >
-            {(contests as Array<Contest & { artworks: Artwork[] }>).map((contest, index) => (
-              <ArchiveCard key={contest.id} contest={contest} priority={index < 2} />
+          <div className="grid-3">
+            {contests.map((contest, i) => (
+              <Link key={contest.id} href={paths.contest(contest.contestNumber)} className="card-link group">
+                <div className="relative aspect-square overflow-hidden" style={{ background: "var(--color-bg-surface2)" }}>
+                  {contest.winner ? (
+                    <Image
+                      src={contest.winner.imageUrl}
+                      alt={`Winning entry: ${contest.winner.title}`}
+                      fill
+                      priority={i < 2}
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <span style={{ fontSize: "0.75rem", color: "var(--color-text-dim)" }}>No entries</span>
+                    </div>
+                  )}
+                  {contest.winner && (
+                    <span
+                      className="pill"
+                      style={{ position: "absolute", top: "12px", left: "12px", background: "var(--color-status-warning)", borderColor: "transparent", color: "var(--color-bg-base)" }}
+                    >
+                      Winner
+                    </span>
+                  )}
+                </div>
+                <div style={{ padding: "16px 20px 18px" }}>
+                  <p style={{ fontFamily: "var(--font-dm-mono)", fontSize: "11px", color: "var(--color-text-dim)", margin: "0 0 6px" }}>
+                    {CONTEST_TYPE_LABEL[contest.type]} &middot; #{contest.contestNumber} &middot; {contest.entryCount} {contest.entryCount === 1 ? "entry" : "entries"}
+                  </p>
+                  <h2 style={{ fontFamily: "var(--font-syne)", fontWeight: 700, fontSize: "1.0625rem", letterSpacing: "-0.01em", color: "var(--color-text)", margin: "0 0 6px" }}>
+                    {contestTitle(contest)}
+                  </h2>
+                  {contest.winner && (
+                    <p style={{ margin: "0 0 4px", fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
+                      {contest.winner.title} &middot; {contest.winner.voteCount.toLocaleString()} votes
+                    </p>
+                  )}
+                  <p style={{ margin: 0, fontFamily: "var(--font-dm-mono)", fontSize: "0.75rem", color: "var(--color-text-dim)" }}>
+                    Ended {formatContestDate(contest.endDate)}
+                  </p>
+                </div>
+              </Link>
             ))}
           </div>
         )}

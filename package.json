@@ -9,8 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
-    "test:vote": "playwright test e2e/vote-enforcement.spec.ts --headed"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@opentelemetry/instrumentation": "^0.217.0",

@@ -60,7 +60,7 @@ export async function Header() {
         </Link>
 
         <nav className="nav-links" aria-label="Main navigation">
-          <NavLinks links={NAV_LINKS} contestHref={contestHref} />
+          <NavLinks links={NAV_LINKS} />
         </nav>
 
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>

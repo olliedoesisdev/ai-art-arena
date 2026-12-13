@@ -61,7 +61,6 @@ export function MobileMenu({ navLinks, contestHref, isAdmin, isLoggedIn, userNam
 
   function isActive(href: string) {
     if (href === "/") return pathname === "/";
-    if (href === contestHref && pathname.startsWith("/contest/")) return true;
     return pathname.startsWith(href);
   }
 

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, relaunch]
   pull_request:
     branches: [main]
 
@@ -12,24 +12,13 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Stub values — real secrets not needed for type-check, lint, unit tests, or build.
-  # The build requires non-empty strings due to the ! assertions in source code.
-  NEXT_PUBLIC_SITE_URL: https://olliedoesis.dev
-  AUTH_URL: http://localhost:3000
-  AUTH_SECRET: ci-secret-not-real-32-chars-padding
-  GITHUB_CLIENT_ID: ci-github-client-id
-  GITHUB_CLIENT_SECRET: ci-github-client-secret
-  NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-anon-key
-  SUPABASE_SERVICE_ROLE_KEY: ci-service-role-key
-  UPSTASH_REDIS_REST_URL: https://placeholder.upstash.io
-  UPSTASH_REDIS_REST_TOKEN: ci-redis-token
-  IP_HASH_SALT: ci-ip-hash-salt-32-chars-padding
-  VOTE_HASH_SALT: ci-vote-hash-salt-32-chars-padding
-  RESEND_API_KEY: ci-resend-key
-  INNGEST_SIGNING_KEY: ci-inngest-signing-key
-  INNGEST_EVENT_KEY: ci-inngest-event-key
-  ADMIN_EMAIL: ci@example.com
+  # Both Supabase values are public: they ship in the browser bundle, and RLS
+  # decides what they can read. The e2e tests run signed out, so they only
+  # read published contests. There is no service-role key anywhere in the app.
+  NEXT_PUBLIC_SITE_URL: http://localhost:3000
+  NEXT_PUBLIC_SUPABASE_URL: https://supqzngkcpetxyuahwfv.supabase.co
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_wktZZAqTQerVwmITL76PsA_JeYHPwjE
+  # Rate limiting is skipped when Upstash is not configured, so none here.
   SENTRY_DSN: ""
   NEXT_PUBLIC_SENTRY_DSN: ""
   SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -50,11 +39,11 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: npm ci
 
       - name: Type check
         run: npx tsc --noEmit
@@ -68,18 +57,17 @@ jobs:
       - name: Build
         run: npm run build
 
-      # Cache the Next.js build output for the E2E job
+      # Hand the build to the e2e job so it is not built twice
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: nextjs-build
-          path: |
-            .next/
-            public/
+          path: .next/
+          include-hidden-files: true
           retention-days: 1
 
   # ─────────────────────────────────────────────────────────────
-  # Job 2: E2E tests — runs against the built app
+  # Job 2: E2E tests — signed-out flows against the built app
   # ─────────────────────────────────────────────────────────────
   e2e:
     name: E2E tests (Playwright)
@@ -93,16 +81,17 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: npm ci
 
       - name: Download build artifact
         uses: actions/download-artifact@v4
         with:
           name: nextjs-build
+          path: .next/
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
@@ -110,30 +99,7 @@ jobs:
       - name: Run E2E tests
         run: npx playwright test
         env:
-          BASE_URL: http://localhost:3000
           CI: true
-          # E2E stubs — routes that hit external services will be tested
-          # only for their UI behaviour, not real network calls
-          NEXT_PUBLIC_SITE_URL: https://olliedoesis.dev
-          AUTH_URL: http://localhost:3000
-          AUTH_SECRET: ci-secret-not-real-32-chars-padding
-          GITHUB_CLIENT_ID: ci-github-client-id
-          GITHUB_CLIENT_SECRET: ci-github-client-secret
-          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-anon-key
-          SUPABASE_SERVICE_ROLE_KEY: ci-service-role-key
-          UPSTASH_REDIS_REST_URL: https://placeholder.upstash.io
-          UPSTASH_REDIS_REST_TOKEN: ci-redis-token
-          IP_HASH_SALT: ci-ip-hash-salt-32-chars-padding
-          VOTE_HASH_SALT: ci-vote-hash-salt-32-chars-padding
-          RESEND_API_KEY: ci-resend-key
-          INNGEST_SIGNING_KEY: ci-inngest-signing-key
-          INNGEST_EVENT_KEY: ci-inngest-event-key
-          ADMIN_EMAIL: ci@example.com
-          SENTRY_DSN: ""
-          NEXT_PUBLIC_SENTRY_DSN: ""
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          LOG_LEVEL: silent
 
       - name: Upload Playwright report
         uses: actions/upload-artifact@v4

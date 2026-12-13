@@ -40,6 +40,18 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   };
 });
 
+/**
+ * Whether the signed-in user has confirmed their email. Asks the Auth server
+ * (getUser), because the JWT does not carry email_confirmed_at. Used for
+ * friendly messages only: RLS checks auth.users directly via
+ * private.is_verified_user().
+ */
+export async function isEmailVerified(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  return Boolean(data.user?.email_confirmed_at);
+}
+
 function signInPath(next: string) {
   return `/signin?next=${encodeURIComponent(next)}`;
 }

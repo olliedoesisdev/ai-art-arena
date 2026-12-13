@@ -1,92 +1,49 @@
-﻿import { Metadata } from "next";
-import Link from "next/link";
+﻿import type { Metadata } from "next";
+import { LegalPage } from "@/components/layout/LegalPage";
+import { absoluteUrl, paths } from "@/lib/urls";
+import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — AI Art Arena",
-  description: "How AI Art Arena handles your data.",
+  title: `Privacy policy | ${SITE_NAME}`,
+  description: `How ${SITE_NAME} handles your account, votes and uploads.`,
+  alternates: { canonical: absoluteUrl(paths.privacy()) },
 };
 
 export default function PrivacyPage() {
   return (
-    <div className="animate-page" style={{ paddingTop: "64px", paddingBottom: "100px" }}>
-      <div className="shell" style={{ maxWidth: "720px" }}>
-        <p
-          style={{
-            fontSize: "11px",
-            fontWeight: 600,
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-            color: "var(--color-purple-light)",
-            marginBottom: "16px",
-          }}
-        >
-          Legal
-        </p>
-        <h1
-          style={{
-            fontFamily: "var(--font-syne)",
-            fontWeight: 800,
-            fontSize: "clamp(2rem, 5vw, 3rem)",
-            letterSpacing: "-0.03em",
-            color: "var(--color-text)",
-            marginBottom: "8px",
-          }}
-        >
-          Privacy Policy
-        </h1>
-        <p style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", marginBottom: "48px" }}>
-          Last updated: May 2026
-        </p>
-
-        {[
-          {
-            heading: "What we collect",
-            body: "When you vote, we store a one-way hash of your IP address to enforce the one-vote-per-contest rule. If you sign in with GitHub, we store your GitHub username, email address, and avatar URL. We never store your raw IP address.",
-          },
-          {
-            heading: "How we use it",
-            body: "IP hashes are used solely to prevent duplicate votes and are never linked to any personally identifiable information. GitHub account details are used to personalise your experience and associate votes with your account instead of your IP hash.",
-          },
-          {
-            heading: "Third-party services",
-            body: "We use Supabase for database and file storage, Vercel for hosting, and Upstash for rate limiting. Each service has its own privacy policy. We do not sell or share your data with advertisers.",
-          },
-          {
-            heading: "Cookies",
-            body: "We use a session cookie issued by NextAuth to keep you signed in. No tracking or advertising cookies are set.",
-          },
-          {
-            heading: "Data retention",
-            body: "Vote records (IP hash + contest ID) are retained indefinitely as part of the contest history. If you delete your account, your user record is removed but anonymous vote records may remain.",
-          },
-          {
-            heading: "Contact",
-            body: "Questions? Email olliedoesis.dev@gmail.com.",
-          },
-        ].map(({ heading, body }) => (
-          <section key={heading} style={{ marginBottom: "36px" }}>
-            <h2
-              style={{
-                fontFamily: "var(--font-syne)",
-                fontWeight: 700,
-                fontSize: "1.125rem",
-                color: "var(--color-text)",
-                marginBottom: "10px",
-              }}
-            >
-              {heading}
-            </h2>
-            <p style={{ fontSize: "0.9375rem", color: "var(--color-text-muted)", lineHeight: 1.7 }}>{body}</p>
-          </section>
-        ))}
-
-        <Link
-          href="/"
-          style={{ fontSize: "0.875rem", color: "var(--color-purple)", textDecoration: "none" }}
-        >
-          &larr; Back to home
-        </Link>
-      </div>
-    </div>
+    <LegalPage
+      title="Privacy policy"
+      updated="December 2026"
+      sections={[
+        {
+          heading: "What we collect",
+          body: "When you create an account we store your email address and, if you sign in with GitHub, the basic profile GitHub shares. You choose a username and may add a display name, bio, website and avatar. When you vote we record which entry you chose in which contest. When you submit work we store the image, title and description.",
+        },
+        {
+          heading: "Who can see it",
+          body: "Your username, display name, bio, website, avatar and approved entries are public unless you make your profile private. Your email address is never shown. Your votes are private: only you and site administrators can see which entry you voted for; everyone else sees only totals.",
+        },
+        {
+          heading: "Uploaded images",
+          body: "Images are re-encoded on our server before they are stored. This removes embedded metadata such as GPS location and camera details. Submissions stay in private storage until an administrator approves them.",
+        },
+        {
+          heading: "Cookies and analytics",
+          body: "We set cookies that keep you signed in. We use Google Analytics and Vercel Analytics to understand how the site is used; Google Analytics sets its own cookies. We do not run advertising.",
+        },
+        {
+          heading: "Services we rely on",
+          body: "Supabase hosts the database, sign-in and file storage. Vercel hosts the site. Upstash provides rate limiting. Sentry receives error reports. Each processes data under its own privacy policy. We do not sell your data.",
+        },
+        {
+          heading: "Deleting your data",
+          body: "Email us to delete your account. Deleting an account removes your profile, your entries and your votes.",
+        },
+        {
+          heading: "Contact",
+          body: "Questions? Email olliedoesis.dev@gmail.com.",
+        },
+      ]}
+    />
   );
 }

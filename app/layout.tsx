@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Syne, DM_Mono } from "next/font/google";
 import { headers } from "next/headers";
-import { SITE_URL } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { ToasterClient } from "@/components/layout/ToasterClient";
 import Script from "next/script";
 import { Header } from "@/components/layout/Header";
@@ -28,6 +28,8 @@ const dmMono = DM_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s` },
+  applicationName: SITE_NAME,
   authors: [{ name: "Oliver White" }],
   icons: {
     icon: [
@@ -37,9 +39,8 @@ export const metadata: Metadata = {
     ],
   },
   openGraph: {
-    siteName: "Directed Output",
+    siteName: SITE_NAME,
     locale: "en_US",
-    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },
 };
 

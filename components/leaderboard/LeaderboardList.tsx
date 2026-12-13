@@ -1,24 +1,21 @@
 import Image from "next/image";
-
-interface LeaderboardEntry {
-  id: string;
-  title: string;
-  image_url: string;
-  vote_count: number;
-  contest_id: string;
-  contests: { contest_number: number; contest_type: string } | null;
-}
+import Link from "next/link";
+import { paths } from "@/lib/urls";
+import type { LeaderboardEntry } from "@/lib/data/contests";
 
 const RANK_COLORS: Record<number, string> = {
-  1: "var(--color-status-warning)",   /* gold */
-  2: "var(--color-rank-silver)",      /* documented in globals.css */
-  3: "var(--color-rank-bronze)",      /* documented in globals.css */
+  1: "var(--color-status-warning)",
+  2: "var(--color-rank-silver)",
+  3: "var(--color-rank-bronze)",
 };
 
-export function LeaderboardList({ artworks }: { artworks: LeaderboardEntry[] }) {
+export function LeaderboardList({ entries }: { entries: LeaderboardEntry[] }) {
   return (
-    <div
+    <ol
       style={{
+        listStyle: "none",
+        margin: 0,
+        padding: 0,
         display: "flex",
         flexDirection: "column",
         gap: "1px",
@@ -28,98 +25,56 @@ export function LeaderboardList({ artworks }: { artworks: LeaderboardEntry[] }) 
         overflow: "hidden",
       }}
     >
-      {artworks.map((artwork, index) => {
+      {entries.map((entry, index) => {
         const rank = index + 1;
-        const rankColor = RANK_COLORS[rank] ?? "var(--color-text-muted)";
-        const isTop3 = rank <= 3;
+        const rankColor = RANK_COLORS[rank] ?? "var(--color-text-dim)";
+        const top3 = rank <= 3;
+        const by = entry.submitter?.displayName ?? entry.submitter?.username;
 
         return (
-          <div
-            key={artwork.id}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "16px",
-              padding: "14px 20px",
-              background: "var(--color-bg-surface)",
-            }}
-          >
-            {/* Rank */}
-            <span
-              style={{
-                fontFamily: "var(--font-dm-mono)",
-                fontWeight: 700,
-                fontSize: isTop3 ? "1rem" : "0.8125rem",
-                color: rankColor,
-                width: "32px",
-                flexShrink: 0,
-                textAlign: "right",
-              }}
+          <li key={entry.id} style={{ background: "var(--color-bg-surface)" }}>
+            <Link
+              href={paths.entry(entry.id)}
+              style={{ display: "flex", alignItems: "center", gap: "16px", padding: "14px 20px", textDecoration: "none" }}
             >
-              {rank}
-            </span>
-
-            {/* Thumbnail */}
-            <div
-              style={{
-                position: "relative",
-                width: "52px",
-                height: "52px",
-                flexShrink: 0,
-                borderRadius: "6px",
-                overflow: "hidden",
-                border: isTop3 ? "1px solid var(--color-border-mid)" : "none",
-              }}
-            >
-              <Image
-                src={artwork.image_url}
-                alt={artwork.title}
-                fill
-                sizes="52px"
-                priority={index === 0}
-                className="object-cover"
-              />
-            </div>
-
-            {/* Info */}
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p
-                style={{
-                  fontSize: "0.875rem",
-                  fontWeight: 600,
-                  color: "var(--color-text)",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  marginBottom: "3px",
-                }}
-              >
-                {artwork.title}
-              </p>
-              {artwork.contests && (
-                <p style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-                  Contest #{artwork.contests.contest_number}
-                </p>
-              )}
-            </div>
-
-            {/* Vote count */}
-            <div style={{ textAlign: "right", flexShrink: 0 }}>
               <span
                 style={{
                   fontFamily: "var(--font-dm-mono)",
-                  fontSize: "0.9375rem",
-                  fontWeight: 500,
-                  color: isTop3 ? rankColor : "var(--color-text-muted)",
+                  fontWeight: 700,
+                  fontSize: top3 ? "1rem" : "0.8125rem",
+                  color: rankColor,
+                  width: "32px",
+                  flexShrink: 0,
+                  textAlign: "right",
                 }}
               >
-                {artwork.vote_count.toLocaleString()}
+                {rank}
               </span>
-              <span style={{ display: "block", fontSize: "0.6875rem", color: "var(--color-text-muted)" }}>votes</span>
-            </div>
-          </div>
+              <div
+                className="relative overflow-hidden"
+                style={{ width: "52px", height: "52px", flexShrink: 0, borderRadius: "6px", border: top3 ? "1px solid var(--color-border-mid)" : "none" }}
+              >
+                <Image src={entry.imageUrl} alt={entry.title} fill sizes="52px" priority={index < 2} className="object-cover" />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={{ margin: "0 0 3px", fontSize: "0.875rem", fontWeight: 600, color: "var(--color-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {entry.title}
+                </p>
+                <p style={{ margin: 0, fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
+                  Contest #{entry.contestNumber}
+                  {by ? ` · ${by}` : ""}
+                </p>
+              </div>
+              <div style={{ textAlign: "right", flexShrink: 0 }}>
+                <span style={{ fontFamily: "var(--font-dm-mono)", fontSize: "0.9375rem", fontWeight: 500, color: top3 ? rankColor : "var(--color-text-muted)" }}>
+                  {entry.voteCount.toLocaleString()}
+                </span>
+                <span style={{ display: "block", fontSize: "0.6875rem", color: "var(--color-text-muted)" }}>votes</span>
+              </div>
+            </Link>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }

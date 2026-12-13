@@ -1,110 +1,122 @@
-import { createClient, createAdminClient } from "@/lib/supabase/server";
-import type {
-  UserProfile,
-  ActivityFeedItem,
-  ProfilePageData,
-} from "@/lib/types";
+import { cache } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { publicObjectUrl } from "@/lib/storage";
 
-export async function getProfileById(
-  profileId: string,
-  currentUserId: string | null
-): Promise<UserProfile | null> {
-  const supabase = await createClient();
+/*
+ * Profile reads, all through the viewer's session. RLS hides private profiles
+ * from everyone except their owner (and admins), and limits vote history to
+ * its owner, so "someone else's votes" is not a query this app can make.
+ */
 
-  const { data, error } = await supabase
-    .from("users")
-    .select("id, username, display_name, bio, website_url, avatar_url, is_public, joined_at")
-    .eq("id", profileId)
-    .single();
-
-  if (error || !data) return null;
-  if (!data.is_public && currentUserId !== profileId) return null;
-
-  return data as UserProfile;
+export interface Profile {
+  id: string;
+  username: string;
+  displayName: string | null;
+  bio: string | null;
+  websiteUrl: string | null;
+  avatarUrl: string | null;
+  avatarPath: string | null;
+  isPublic: boolean;
+  joinedAt: string;
 }
 
-export async function getProfileByUsername(
-  username: string,
-  currentUserId: string | null
-): Promise<UserProfile | null> {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("users")
-    .select("id, username, display_name, bio, website_url, avatar_url, is_public, joined_at")
-    .ilike("username", username)
-    .single();
-
-  if (error || !data) return null;
-  if (!data.is_public && currentUserId !== data.id) return null;
-
-  return data as UserProfile;
+/** LIKE treats _ and % as wildcards; usernames may contain _, so escape it. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
-export async function getFullProfilePageDataByUsername(
-  username: string,
-  currentUserId: string | null
-): Promise<ProfilePageData | null> {
-  const profile = await getProfileByUsername(username, currentUserId);
-  if (!profile) return null;
+/** Usernames are unique case-insensitively, so look them up the same way. */
+export const getProfileByUsername = cache(async (username: string): Promise<Profile | null> => {
+  if (!/^[a-zA-Z0-9_-]{3,30}$/.test(username)) return null;
 
-  const activityFeed = await getActivityFeed(profile.id);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, username, display_name, bio, website_url, avatar_path, is_public, created_at")
+    .ilike("username", escapeLike(username))
+    .maybeSingle();
+  if (error) throw error;
+  if (!data?.username) return null;
 
   return {
-    profile,
-    activityFeed,
-    totalVotes: activityFeed.filter((a) => a.activity_type === "vote").length,
-    totalComments: activityFeed.filter((a) => a.activity_type === "comment").length,
-    isOwnProfile: currentUserId === profile.id,
+    id: data.id,
+    username: data.username,
+    displayName: data.display_name,
+    bio: data.bio,
+    websiteUrl: data.website_url,
+    avatarUrl: publicObjectUrl("avatars", data.avatar_path),
+    avatarPath: data.avatar_path,
+    isPublic: data.is_public,
+    joinedAt: data.created_at,
   };
+});
+
+export interface ProfileEntry {
+  id: string;
+  title: string;
+  imageUrl: string;
+  voteCount: number;
+  contestNumber: number;
+  contestTitle: string;
 }
 
-export async function getActivityFeed(
-  userId: string,
-  limit = 40
-): Promise<ActivityFeedItem[]> {
+/** A member's approved entries, newest first. */
+export async function getProfileEntries(profileId: string): Promise<ProfileEntry[]> {
   const supabase = await createClient();
-
   const { data, error } = await supabase
-    .from("user_activity_feed")
-    .select("*")
-    .eq("user_id", userId)
-    .order("activity_at", { ascending: false })
-    .limit(limit);
+    .from("entries")
+    .select("id, title, public_path, vote_count, contest:contests!inner(contest_number, title)")
+    .eq("submitted_by", profileId)
+    .eq("status", "approved")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
 
-  if (error || !data) return [];
-  return data as ActivityFeedItem[];
+  return (data ?? []).flatMap((row) => {
+    const imageUrl = publicObjectUrl("entries", row.public_path);
+    const contest = row.contest as unknown as { contest_number: number; title: string };
+    return imageUrl
+      ? [{ id: row.id, title: row.title, imageUrl, voteCount: row.vote_count, contestNumber: contest.contest_number, contestTitle: contest.title }]
+      : [];
+  });
 }
 
-export async function getFullProfilePageData(
-  profileId: string,
-  currentUserId: string | null
-): Promise<ProfilePageData | null> {
-  const profile = await getProfileById(profileId, currentUserId);
-  if (!profile) return null;
-
-  const activityFeed = await getActivityFeed(profileId);
-
-  return {
-    profile,
-    activityFeed,
-    totalVotes: activityFeed.filter((a) => a.activity_type === "vote").length,
-    totalComments: activityFeed.filter((a) => a.activity_type === "comment").length,
-    isOwnProfile: currentUserId === profileId,
-  };
+export interface OwnVote {
+  votedAt: string;
+  entryId: string;
+  entryTitle: string;
+  imageUrl: string | null;
+  contestNumber: number;
+  contestTitle: string;
 }
 
-export async function updateUserProfile(
-  userId: string,
-  updates: Partial<Pick<UserProfile, "display_name" | "bio" | "website_url" | "is_public" | "avatar_url">>
-): Promise<{ success: boolean; error?: string }> {
-  const supabase = createAdminClient();
+/** The signed-in viewer's own votes. RLS returns nothing for anyone else's. */
+export async function getOwnVotes(viewerId: string): Promise<OwnVote[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("votes")
+    .select("created_at, entry:entries!votes_entry_in_contest(id, title, public_path, contest:contests(contest_number, title))")
+    .eq("user_id", viewerId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
 
-  const { error } = await supabase
-    .from("users")
-    .update(updates)
-    .eq("id", userId);
-
-  if (error) return { success: false, error: error.message };
-  return { success: true };
+  return (data ?? []).flatMap((row) => {
+    const entry = row.entry as unknown as {
+      id: string;
+      title: string;
+      public_path: string | null;
+      contest: { contest_number: number; title: string } | null;
+    } | null;
+    if (!entry?.contest) return [];
+    return [
+      {
+        votedAt: row.created_at,
+        entryId: entry.id,
+        entryTitle: entry.title,
+        imageUrl: publicObjectUrl("entries", entry.public_path),
+        contestNumber: entry.contest.contest_number,
+        contestTitle: entry.contest.title,
+      },
+    ];
+  });
 }
