@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOutAction } from "@/app/actions/auth";
+import { signOut } from "@/app/actions/session";
 
 interface NavLink {
   href: string;
@@ -16,9 +16,10 @@ interface Props {
   isAdmin: boolean;
   isLoggedIn: boolean;
   userName: string | null;
+  profileHref: string;
 }
 
-export function MobileMenu({ navLinks, contestHref, isAdmin, isLoggedIn, userName }: Props) {
+export function MobileMenu({ navLinks, contestHref, isAdmin, isLoggedIn, userName, profileHref }: Props) {
 
   const pathname = usePathname();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -181,7 +182,7 @@ export function MobileMenu({ navLinks, contestHref, isAdmin, isLoggedIn, userNam
               <>
                 <div style={{ height: "1px", background: "var(--color-border-subtle)", margin: "8px 16px" }} />
                 <nav aria-label="Account navigation">
-                  <Link href="/profile/me" onClick={() => setOpen(false)} style={linkStyle("/profile/me")}>
+                  <Link href={profileHref} onClick={() => setOpen(false)} style={linkStyle(profileHref)}>
                     My Profile
                   </Link>
                   {isAdmin && (
@@ -223,7 +224,7 @@ export function MobileMenu({ navLinks, contestHref, isAdmin, isLoggedIn, userNam
               </Link>
 
               {isLoggedIn ? (
-                <form action={signOutAction} style={{ width: "100%" }}>
+                <form action={signOut} style={{ width: "100%" }}>
                   <button
                     type="submit"
                     style={{

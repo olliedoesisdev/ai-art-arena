@@ -1,75 +1,35 @@
-﻿import { auth } from "@/auth";
-import { redirect } from "next/navigation";
-import { AuthForm } from "@/components/auth/AuthForm";
-import { SITE_URL } from "@/lib/site";
-import { JsonLd } from "@/components/layout/JsonLd";
+﻿import { redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { AuthForm } from "@/components/auth/AuthForm";
+import { getViewer } from "@/lib/auth/viewer";
+import { safeNextPath } from "@/lib/auth/redirect";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Sign In — AI Art Arena",
-  description: "Sign in or create a free account to vote on AI-generated artwork at AI Art Arena, built by Oliver White.",
+  title: `Sign in | ${SITE_NAME}`,
+  description: `Sign in or create a free account to vote and submit work on ${SITE_NAME}.`,
   alternates: { canonical: `${SITE_URL}/signin` },
-  openGraph: {
-    title: "Sign In — AI Art Arena",
-    description: "Sign in or create a free account to vote on AI-generated artwork.",
-    url: `${SITE_URL}/signin`,
-    siteName: "Directed Output",
-    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: "AI Art Arena — sign in" }],
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Sign In — AI Art Arena",
-    description: "Sign in or create a free account to vote on AI-generated artwork.",
-    images: [`${SITE_URL}/og-image.png`],
-  },
+  robots: { index: false },
 };
 
-export const revalidate = 0;
+const ERRORS: Record<string, string> = {
+  link: "That link is invalid or has expired. Request a new one.",
+  oauth: "GitHub sign-in could not start. Try again.",
+};
 
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string; tab?: string }>;
+  searchParams: Promise<{ next?: string; tab?: string; error?: string }>;
 }) {
-  const session = await auth();
   const params = await searchParams;
+  const next = safeNextPath(params.next);
 
-  if (session?.user) {
-    if (params.callbackUrl) {
-      redirect(params.callbackUrl);
-    } else if (session.user.role === "admin") {
-      redirect("/admin");
-    } else {
-      redirect("/");
-    }
-  }
-
-  const callbackUrl = params.callbackUrl || "/";
-  const defaultTab = params.tab === "signup" ? "signup" : "signin";
-
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    name: "Sign In — AI Art Arena",
-    description: "Sign in or create a free account to vote on AI-generated artwork at AI Art Arena.",
-    url: `${SITE_URL}/signin`,
-    isPartOf: { "@type": "WebSite", name: "AI Art Arena", url: SITE_URL },
-  };
+  if (await getViewer()) redirect(next);
 
   return (
-    <div
-      style={{
-        minHeight: "100dvh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "40px 16px",
-      }}
-    >
-      <JsonLd data={jsonLd} />
+    <div style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 16px" }}>
       <div style={{ width: "100%", maxWidth: "420px" }}>
-        {/* Logo */}
         <div style={{ textAlign: "center", marginBottom: "40px" }}>
           <h1
             style={{
@@ -81,17 +41,13 @@ export default async function SignInPage({
               marginBottom: "8px",
             }}
           >
-            AI Art Arena
+            Sign in to {SITE_NAME}
           </h1>
-          <p style={{ fontSize: "0.875rem", color: "var(--color-text-muted)", marginBottom: "4px" }}>
-            Vote on AI-generated artwork
-          </p>
-          <p style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-            Built by Oliver White
+          <p style={{ fontSize: "0.875rem", color: "var(--color-text-muted)" }}>
+            You need a verified account to vote or submit.
           </p>
         </div>
 
-        {/* Card */}
         <div
           style={{
             background: "var(--color-bg-surface)",
@@ -100,7 +56,11 @@ export default async function SignInPage({
             padding: "32px",
           }}
         >
-          <AuthForm callbackUrl={callbackUrl} defaultTab={defaultTab} />
+          <AuthForm
+            next={next}
+            defaultMode={params.tab === "signup" ? "signup" : "signin"}
+            initialError={params.error ? ERRORS[params.error] : undefined}
+          />
         </div>
       </div>
     </div>

@@ -1,39 +1,35 @@
 import Link from "next/link";
-import { auth } from "@/auth";
 import { createPublicClient } from "@/lib/supabase/server";
+import { getViewer } from "@/lib/auth/viewer";
+import { publicObjectUrl } from "@/lib/storage";
+import { SITE_NAME } from "@/lib/site";
 import { MobileMenu } from "./MobileMenu";
 import { HeaderAuth } from "./HeaderAuth";
 import { NavLinks } from "./NavLinks";
 
+const NAV_LINKS = [
+  { href: "/contests", label: "Contests" },
+  { href: "/archive", label: "Archive" },
+  { href: "/leaderboard", label: "Leaderboard" },
+];
+
 async function hasActiveContest(): Promise<boolean> {
-  const supabase = createPublicClient();
-  const { count } = await supabase
+  const now = new Date().toISOString();
+  const { count } = await createPublicClient()
     .from("contests")
     .select("id", { count: "exact", head: true })
-    .eq("status", "active");
+    .lte("published_at", now)
+    .lte("start_date", now)
+    .gt("end_date", now);
   return (count ?? 0) > 0;
 }
 
 export async function Header() {
-  const [active, session] = await Promise.all([
-    hasActiveContest(),
-    auth(),
-  ]);
+  const [active, viewer] = await Promise.all([hasActiveContest(), getViewer()]);
 
   const contestHref = active ? "/contests" : "/archive";
-  const user = session?.user ?? null;
-  const isAdmin = user?.role === "admin";
-  const isLoggedIn = !!user;
-  const userName = user?.name ?? user?.email ?? null;
-
-  const NAV_LINKS = [
-    { href: "/", label: "Home" },
-    { href: "/about", label: "About" },
-    { href: "/contests", label: "Contests" },
-    { href: "/archive", label: "Archive" },
-    { href: "/leaderboard", label: "Leaderboard" },
-    { href: "/blog", label: "Blog" },
-  ];
+  const profileHref = viewer?.username ? `/profile/${viewer.username}` : "/onboarding/username";
+  const userName = viewer ? (viewer.displayName ?? viewer.username ?? viewer.email) : null;
 
   return (
     <header
@@ -48,25 +44,8 @@ export async function Header() {
         borderBottom: "1px solid var(--color-border-subtle)",
       }}
     >
-      <div
-        className="shell"
-        style={{
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        {/* Wordmark */}
-        <Link
-          href="/"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            textDecoration: "none",
-            flexShrink: 0,
-          }}
-        >
+      <div className="shell" style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <Link href="/" style={{ display: "flex", alignItems: "center", textDecoration: "none", flexShrink: 0 }}>
           <span
             style={{
               fontFamily: "var(--font-syne)",
@@ -76,19 +55,28 @@ export async function Header() {
               letterSpacing: "-0.03em",
             }}
           >
-            Directed Output
+            {SITE_NAME}
           </span>
         </Link>
 
-        {/* Desktop nav — hidden below md via .nav-links in globals.css */}
-        <nav className="nav-links">
+        <nav className="nav-links" aria-label="Main navigation">
           <NavLinks links={NAV_LINKS} contestHref={contestHref} />
         </nav>
 
-        {/* Right side: auth actions (desktop) + Vote CTA + mobile hamburger */}
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <div className="nav-links" style={{ gap: "12px" }}>
-            <HeaderAuth user={user} />
+            <HeaderAuth
+              user={
+                viewer
+                  ? {
+                      name: userName,
+                      avatarUrl: publicObjectUrl("avatars", viewer.avatarPath),
+                      isAdmin: viewer.isAdmin,
+                      profileHref,
+                    }
+                  : null
+              }
+            />
           </div>
 
           <Link
@@ -109,13 +97,13 @@ export async function Header() {
             Vote now →
           </Link>
 
-          {/* Mobile menu — visible below md, hidden on md+ via .nav-mobile-btn */}
           <MobileMenu
             navLinks={NAV_LINKS}
             contestHref={contestHref}
-            isAdmin={isAdmin}
-            isLoggedIn={isLoggedIn}
+            isAdmin={viewer?.isAdmin ?? false}
+            isLoggedIn={!!viewer}
             userName={userName}
+            profileHref={profileHref}
           />
         </div>
       </div>
